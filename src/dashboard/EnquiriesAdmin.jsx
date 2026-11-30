@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import CaseMeta from "./CaseMeta.jsx";
 
 const STATUSES = [["new", "New"], ["replied", "Replied"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], replied: ["#e9f6ee", "#1d6b3a"], closed: ["#f2f2f2", "#666"] };
 const KINDS = [["all", "All"], ["contact", "Contact messages"], ["distributor", "Distributor / dealer"]];
 
-export default function EnquiriesAdmin({ onChange }) {
+export default function EnquiriesAdmin({ ro, onChange, me, team }) {
   const [rows, setRows] = useState(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState(null);
@@ -45,7 +46,7 @@ export default function EnquiriesAdmin({ onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Enquiries</h2>
-        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Messages from the Contact page and expressions of interest from the Distributor page appear here when the visitor presses the WhatsApp or email button. Reply from your own WhatsApp or email, then mark the status. Only authorised staff approve distributors.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -72,15 +73,18 @@ export default function EnquiriesAdmin({ onChange }) {
                 <button style={S.small} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
               {isOpen && (
+                <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee", fontSize: 14, lineHeight: 1.7 }}>
                   <p><strong>Phone:</strong> {r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "-"}{r.email ? <span> &nbsp; <strong>Email:</strong> <a href={"mailto:" + r.email}>{r.email}</a></span> : null}</p>
                   {dist && <p><strong>Business:</strong> {d.business || "-"} &nbsp; <strong>Operates in:</strong> {d.location || "-"}</p>}
                   {r.message && <p style={{ marginTop: 8, whiteSpace: "pre-wrap" }}><strong>{dist ? "Business experience:" : "Message:"}</strong> {r.message}</p>}
                   {d.channel && <p style={{ color: "#888", fontSize: 13 }}>Sent via {d.channel}</p>}
+                  <CaseMeta r={r} table="enquiries" me={me} team={team} onChange={refresh} onError={t => setMsg({ ok: false, text: t })} />
                   <label style={S.label} htmlFor={"es-" + r.id}>Status</label>
                   <select id={"es-" + r.id} style={{ ...S.input, maxWidth: 220 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                  <div style={{ marginTop: 12 }}><button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete</button></div>
+                  {me && me.role === "admin" && <div style={{ marginTop: 12 }}><button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete</button></div>}
                 </div>
+                </fieldset>
               )}
             </div>
           );

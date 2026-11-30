@@ -6,7 +6,7 @@ import { S, msgStyle } from "./ui.js";
 const STATUSES = [["new", "New"], ["verifying", "Verifying"], ["verified", "Verified"], ["declined", "Declined"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], verifying: ["#eef3fb", "#1f4f94"], verified: ["#e9f6ee", "#1d6b3a"], declined: ["#f2f2f2", "#666"] };
 
-export default function ProfessionalsAdmin({ isAdmin, onChange }) {
+export default function ProfessionalsAdmin({ ro, isAdmin, onChange }) {
   const [rows, setRows] = useState(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState(null);
@@ -47,7 +47,7 @@ export default function ProfessionalsAdmin({ isAdmin, onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Professionals' requests</h2>
-        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Requests from the Professionals page. Check who they are (call them, look at their company), set the status to Verifying then Verified, and note what you agreed. Technical information is shared by our team directly, never through the website. Changing the status marks the alert as handled.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -75,6 +75,7 @@ export default function ProfessionalsAdmin({ isAdmin, onChange }) {
               </div>
             </div>
             {isOpen && (
+              <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
                 <div style={{ fontSize: 14, color: "#444", marginBottom: 10 }}><strong>Help wanted:</strong> {(r.data_wanted || []).length ? r.data_wanted.join("; ") : "not specified"}</div>
                 <label style={S.label}>Staff notes (private)</label>
@@ -84,6 +85,7 @@ export default function ProfessionalsAdmin({ isAdmin, onChange }) {
                   {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>}
                 </div>
               </div>
+              </fieldset>
             )}
           </div>
         );

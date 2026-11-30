@@ -163,7 +163,7 @@ export default function ProjectsAdmin() {
       </div>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
       {rows === null && !msg && <p style={{ color: "#777" }}>Loading...</p>}
-      {rows && rows.length === 0 && <div style={S.card}><p style={{ fontSize: 15, color: "#555" }}>No projects yet. Click "New project" to add the first one. Until a real project is published, the website shows sample layouts.</p></div>}
+      {rows && rows.length === 0 && <div style={S.card}><p style={{ fontSize: 15, color: "#555" }}>No projects yet. Click "New project" to add the first one. Only published projects appear on the website.</p></div>}
       <div style={{ display: "grid", gap: 12 }}>
         {(rows || []).map(r => (
           <div key={r.id} style={{ ...S.card, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: 14 }}>

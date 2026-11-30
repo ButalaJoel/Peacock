@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import CaseMeta from "./CaseMeta.jsx";
 
 const STATUSES = [["new", "New"], ["contacted", "Contacted"], ["quoted", "Quoted"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], contacted: ["#e8f0fb", "#1f4f8f"], quoted: ["#efe9fb", "#5a2d9c"], closed: ["#f2f2f2", "#666"] };
 const itemLine = i => (i.name || i.product || "Item") + (i.size ? " - " + i.size : "") + (i.qty ? " x " + i.qty : "") + (i.colour ? " (colour: " + i.colour + ")" : "");
 
-export default function QuotesAdmin({ onChange }) {
+export default function QuotesAdmin({ ro, onChange, me, team }) {
   const [rows, setRows] = useState(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState(null);
@@ -51,7 +52,7 @@ export default function QuotesAdmin({ onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Quote requests</h2>
-        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>A request appears here when a visitor presses the WhatsApp or email button on the quote form. Reply to them from your own WhatsApp or email, then mark the status.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -75,21 +76,24 @@ export default function QuotesAdmin({ onChange }) {
                 <button style={S.small} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
               {isOpen && (
+                <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee", fontSize: 14, lineHeight: 1.7 }}>
                   <p><strong>Phone:</strong> {c.phone ? <a href={"tel:" + c.phone}>{c.phone}</a> : "-"}{c.email ? <span> &nbsp; <strong>Email:</strong> <a href={"mailto:" + c.email}>{c.email}</a></span> : null}</p>
                   {c.location && <p><strong>Location:</strong> {c.location}</p>}
                   <p style={{ marginTop: 8 }}><strong>Products</strong></p>
                   <ul style={{ margin: "4px 0 8px 20px" }}>{(r.items || []).map((i, k) => <li key={k}>{itemLine(i)}</li>)}</ul>
                   {r.note && <p><strong>Project notes:</strong> {r.note}</p>}
+                  <CaseMeta r={r} table="quote_requests" me={me} team={team} onChange={refresh} onError={t => setMsg({ ok: false, text: t })} />
                   <label style={S.label} htmlFor={"st-" + r.id}>Status</label>
                   <select id={"st-" + r.id} style={{ ...S.input, maxWidth: 220 }} value={r.status} onChange={e => setStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                   <label style={S.label} htmlFor={"nt-" + r.id}>Internal note (visitors never see this)</label>
                   <textarea id={"nt-" + r.id} rows={2} style={S.input} value={notes[r.id] ?? r.internal_note ?? ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
                     <button style={S.small} onClick={() => saveNote(r)}>Save note</button>
-                    <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete request</button>
+                    {me && me.role === "admin" && <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete request</button>}
                   </div>
                 </div>
+                </fieldset>
               )}
             </div>
           );

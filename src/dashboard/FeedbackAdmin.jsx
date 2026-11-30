@@ -6,7 +6,7 @@ import { S, msgStyle } from "./ui.js";
 const STATUSES = [["new", "New"], ["investigating", "Investigating"], ["resolved", "Resolved"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], investigating: ["#eef3fb", "#1f4f94"], resolved: ["#e9f6ee", "#1d6b3a"], closed: ["#f2f2f2", "#666"] };
 
-export default function FeedbackAdmin({ isAdmin, onChange }) {
+export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
   const [rows, setRows] = useState(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState(null);
@@ -26,6 +26,11 @@ export default function FeedbackAdmin({ isAdmin, onChange }) {
     const patch = { status: next, resolved_at: next === "resolved" || next === "closed" ? (r.resolved_at || new Date().toISOString()) : null };
     const { error } = await supabase.from("feedback").update(patch).eq("id", r.id);
     if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
+  }
+  async function sendToQa(r) {
+    if (!window.confirm("Send this feedback to QA? They will see it in their own list.")) return;
+    const { error } = await supabase.from("feedback").update({ qa_flag: true }).eq("id", r.id);
+    if (error) setMsg({ ok: false, text: "Could not send to QA: " + error.message }); else { setMsg({ ok: true, text: "Sent to QA." }); refresh(); }
   }
   async function saveResolution(r) {
     const { error } = await supabase.from("feedback").update({ resolution: (notes[r.id] != null ? notes[r.id] : r.resolution || "").trim() || null }).eq("id", r.id);
@@ -54,7 +59,7 @@ export default function FeedbackAdmin({ isAdmin, onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Feedback</h2>
-        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Messages from the Feedback page. Contact the customer yourself, write what was done under "What we did", then set the status to Resolved. Changing the status from New marks the alert as handled.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -79,21 +84,25 @@ export default function FeedbackAdmin({ isAdmin, onChange }) {
                 <p style={{ fontSize: 14, color: "#333", margin: "8px 0 0", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{isOpen ? r.message : r.message.length > 160 ? r.message.slice(0, 160) + "..." : r.message}</p>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <select aria-label="Status" style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label="Status" disabled={ro} style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <button style={S.small} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
             </div>
             {isOpen && (
+              <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
+                <div style={{ fontSize: 13, color: "#555", marginBottom: 8 }}>{r.handled_by_name ? <span>Last handled by <strong>{r.handled_by_name}</strong> on {when(r.handled_at)}</span> : "Not handled yet"}{r.qa_flag ? <strong style={{ color: "#a4510f" }}> · Sent to QA</strong> : null}</div>
                 {(r.product || r.place) && <div style={{ fontSize: 14, color: "#444", marginBottom: 8 }}>{r.product ? "Product: " + r.product : ""}{r.product && r.place ? " · " : ""}{r.place ? "Bought at: " + r.place : ""}</div>}
                 <label style={S.label}>What we did (private)</label>
                 <textarea style={{ ...S.input, minHeight: 70 }} defaultValue={r.resolution || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                 <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
                   <button style={S.btn} onClick={() => saveResolution(r)}>Save</button>
                   {r.rating >= 4 && r.publish_ok && <button style={S.btnGhost} onClick={() => makeReview(r)}>Make a review</button>}
+                  {!r.qa_flag && me && ["admin", "sales", "care"].includes(me.role) && <button style={S.btnGhost} onClick={() => sendToQa(r)}>Send to QA</button>}
                   {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>}
                 </div>
               </div>
+              </fieldset>
             )}
           </div>
         );

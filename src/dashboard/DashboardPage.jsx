@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import Login from "./Login.jsx";
 import SetPassword from "./SetPassword.jsx";
@@ -14,13 +14,17 @@ import AwardsAdmin from "./AwardsAdmin.jsx";
 import ReviewsAdmin from "./ReviewsAdmin.jsx";
 import ProfessionalsAdmin from "./ProfessionalsAdmin.jsx";
 import MediaAdmin from "./MediaAdmin.jsx";
+import ActivityAdmin from "./ActivityAdmin.jsx";
+import TeamAdmin from "./TeamAdmin.jsx";
+import { tabsFor, isReadOnly, ROLE_LABEL } from "./roles.js";
 import { S } from "./ui.js";
 
 const COMING = [];
 
 export default function DashboardPage() {
   const [session, setSession] = useState(undefined);
-  const [staff, setStaff] = useState({ uid: null, role: undefined });
+  const [staff, setStaff] = useState({ uid: null, role: undefined, name: "" });
+  const [team, setTeam] = useState([]);
   const [tab, setTab] = useState("projects");
   // "recovery" = arrived from a password-reset email link; "change" = signed-in person chose Change password.
   const [pwMode, setPwMode] = useState(null);
@@ -40,13 +44,26 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!supabase || !uid) return undefined;
     let off = false;
-    supabase.from("staff").select("role").eq("user_id", uid).maybeSingle()
-      .then(({ data }) => { if (!off) setStaff({ uid, role: data ? data.role : false }); });
+    // full_name only exists once 11-roles.sql has been run; fall back so the dashboard still opens before that.
+    supabase.from("staff").select("role, full_name").eq("user_id", uid).maybeSingle()
+      .then(({ data, error }) => {
+        if (off) return;
+        if (!error) { setStaff({ uid, role: data ? data.role : false, name: data && data.full_name ? data.full_name : "" }); return; }
+        supabase.from("staff").select("role").eq("user_id", uid).maybeSingle()
+          .then(({ data: d2 }) => { if (!off) setStaff({ uid, role: d2 ? d2.role : false, name: "" }); });
+      });
     return () => { off = true; };
   }, [uid]);
 
   const role = staff.uid === uid ? staff.role : undefined;
   const isStaff = !!role;
+  const allowed = useMemo(() => (role ? tabsFor(role) : []), [role]);
+  const shownTab = allowed.includes(tab) ? tab : allowed[0];
+  const readOnly = isReadOnly(role);
+  useEffect(() => {
+    if (!supabase || !role || !["admin", "sales", "gm", "care"].includes(role)) return;
+    supabase.rpc("team_directory").then(({ data }) => { if (data) setTeam(data); });
+  }, [role]);
   const countNew = useCallback(() => {
     const count = table => supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "new").then(({ count: c }) => c || 0);
     const openAlerts = supabase.from("lead_alerts").select("id", { count: "exact", head: true }).eq("status", "open").then(({ count: c }) => c || 0);
@@ -76,13 +93,13 @@ export default function DashboardPage() {
   }
 
   const badge = n => (n ? " (" + n + " new)" : "");
-  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"]];
+  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"], ["activity", "Activity"], ["team", "Team"]].filter(([id]) => allowed.includes(id));
   return (
     <div style={S.wrap}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 26 }}>
         <div>
           <h1 style={{ fontSize: 28 }}>Website dashboard</h1>
-          <p style={{ fontSize: 13, color: "#777", marginTop: 4 }}>Signed in as {session.user.email} ({role})</p>
+          <p style={{ fontSize: 13, color: "#777", marginTop: 4 }}>Signed in as {staff.name ? staff.name + " · " : ""}{session.user.email} ({ROLE_LABEL[role] || role})</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <a href="/" style={{ ...S.btnGhost, textDecoration: "none" }}>View website</a>
@@ -92,22 +109,25 @@ export default function DashboardPage() {
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 26 }}>
         {TABS.map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} style={{ padding: "8px 18px", borderRadius: 30, border: "1px solid " + (tab === id ? "#222" : "#ccc"), background: tab === id ? "#222" : "#fff", color: tab === id ? "#fff" : "#333", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} aria-pressed={shownTab === id} style={{ padding: "8px 18px", borderRadius: 30, border: "1px solid " + (shownTab === id ? "#222" : "#ccc"), background: shownTab === id ? "#222" : "#fff", color: shownTab === id ? "#fff" : "#333", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{label}</button>
         ))}
         {COMING.map(c => <span key={c} title="Coming in a later step" style={{ padding: "8px 18px", borderRadius: 30, border: "1px dashed #ccc", color: "#aaa", fontSize: 13 }}>{c}</span>)}
       </div>
-      {tab === "projects" && <ProjectsAdmin />}
-      {tab === "news" && <NewsAdmin />}
-      {tab === "quotes" && <QuotesAdmin onChange={countNew} />}
-      {tab === "enquiries" && <EnquiriesAdmin onChange={countNew} />}
-      {tab === "applications" && <ApplicationsAdmin isAdmin={role === "admin"} onChange={countNew} />}
-      {tab === "professionals" && <ProfessionalsAdmin isAdmin={role === "admin"} onChange={countNew} />}
-      {tab === "media" && <MediaAdmin />}
-      {tab === "reviews" && <ReviewsAdmin />}
-      {tab === "awards" && <AwardsAdmin />}
-      {tab === "feedback" && <FeedbackAdmin isAdmin={role === "admin"} onChange={countNew} />}
-      {tab === "alerts" && <AlertsAdmin isAdmin={role === "admin"} onChange={countNew} />}
-      {tab === "subscribers" && <SubscribersAdmin />}
+      {readOnly && <div role="status" style={{ background: "#eef3fa", color: "#1f4f8f", padding: "10px 14px", borderRadius: 9, fontSize: 13, marginBottom: 18 }}>You have a view-only account. You can read everything here but cannot change anything.</div>}
+      {shownTab === "projects" && <ProjectsAdmin />}
+      {shownTab === "news" && <NewsAdmin />}
+      {shownTab === "quotes" && <QuotesAdmin ro={readOnly} onChange={countNew} me={{ uid, role }} team={team} />}
+      {shownTab === "enquiries" && <EnquiriesAdmin ro={readOnly} onChange={countNew} me={{ uid, role }} team={team} />}
+      {shownTab === "applications" && <ApplicationsAdmin ro={readOnly} isAdmin={role === "admin"} onChange={countNew} />}
+      {shownTab === "professionals" && <ProfessionalsAdmin ro={readOnly} isAdmin={role === "admin"} onChange={countNew} />}
+      {shownTab === "media" && <MediaAdmin />}
+      {shownTab === "reviews" && <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><ReviewsAdmin /></fieldset>}
+      {shownTab === "awards" && <AwardsAdmin />}
+      {shownTab === "feedback" && <FeedbackAdmin ro={readOnly} isAdmin={role === "admin"} onChange={countNew} me={{ uid, role }} />}
+      {shownTab === "alerts" && <AlertsAdmin isAdmin={role === "admin"} onChange={countNew} />}
+      {shownTab === "subscribers" && <SubscribersAdmin />}
+      {shownTab === "activity" && <ActivityAdmin team={team} />}
+      {shownTab === "team" && <TeamAdmin me={{ uid, role }} />}
     </div>
   );
 }
