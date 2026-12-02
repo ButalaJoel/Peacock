@@ -51,7 +51,7 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
   const shown = (rows || []).filter(r => (status === "all" || r.status === status));
   const exportCsv = () => downloadCsv("peacock-feedback.csv", toCsv(shown, [
     ["reference", "Reference"], [r => when(r.created_at), "Received"], ["status", "Status"], ["name", "Name"], ["phone", "Phone"], ["email", "Email"],
-    ["product", "Product"], ["place", "Bought at"], ["rating", "Rating"], ["message", "Message"], ["resolution", "What we did"], [r => when(r.resolved_at), "Resolved"],
+    ["product", "Product"], ["invoice_no", "Invoice"], ["quantity", "Quantity"], ["batch_no", "Batch"], ["tech_notes", "Technical notes"], ["logged_by_name", "Logged by"], ["place", "Bought at"], ["rating", "Rating"], ["message", "Message"], ["resolution", "What we did"], [r => when(r.resolved_at), "Resolved"],
   ]));
   const chip = on => ({ padding: "7px 16px", borderRadius: 30, border: "1px solid " + (on ? "#222" : "#ccc"), background: on ? "#222" : "#fff", color: on ? "#fff" : "#333", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" });
 
@@ -92,6 +92,14 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
               <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
                 <div style={{ fontSize: 13, color: "#555", marginBottom: 8 }}>{r.handled_by_name ? <span>Last handled by <strong>{r.handled_by_name}</strong> on {when(r.handled_at)}</span> : "Not handled yet"}{r.qa_flag ? <strong style={{ color: "#a4510f" }}> · Sent to QA</strong> : null}</div>
+                {(r.invoice_no || r.quantity || r.batch_no || r.tech_notes || r.source === "call") && (
+                  <div style={{ fontSize: 14, color: "#444", marginBottom: 8, lineHeight: 1.7 }}>
+                    {r.source === "call" && <div>Logged from a call by <strong>{r.logged_by_name || "staff"}</strong></div>}
+                    {r.invoice_no && <div>Invoice: <strong>{r.invoice_no}</strong>{r.invoice_date ? " (" + r.invoice_date + ")" : ""}{r.quantity ? " · Quantity: " + r.quantity : ""}</div>}
+                    {r.batch_no && <div>Batch number: <strong>{r.batch_no}</strong></div>}
+                    {r.tech_notes && <div style={{ whiteSpace: "pre-wrap" }}>Technical notes: {r.tech_notes}</div>}
+                  </div>
+                )}
                 {(r.product || r.place) && <div style={{ fontSize: 14, color: "#444", marginBottom: 8 }}>{r.product ? "Product: " + r.product : ""}{r.product && r.place ? " · " : ""}{r.place ? "Bought at: " + r.place : ""}</div>}
                 <label style={S.label}>What we did (private)</label>
                 <textarea style={{ ...S.input, minHeight: 70 }} defaultValue={r.resolution || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />

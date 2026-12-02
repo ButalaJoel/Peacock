@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase.js";
+import PasswordInput from "./PasswordInput.jsx";
 import { S, msgStyle } from "./ui.js";
 
 export default function Login() {
@@ -42,7 +43,7 @@ export default function Login() {
         {mode === "signin" && (
           <>
             <label style={S.label} htmlFor="d-pass">Password</label>
-            <input id="d-pass" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} style={S.input} />
+            <PasswordInput id="d-pass" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
           </>
         )}
         <button type="submit" disabled={busy} style={{ ...S.btn, marginTop: 22, width: "100%", opacity: busy ? .6 : 1 }}>

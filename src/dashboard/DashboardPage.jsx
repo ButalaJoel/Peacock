@@ -15,6 +15,8 @@ import ReviewsAdmin from "./ReviewsAdmin.jsx";
 import ProfessionalsAdmin from "./ProfessionalsAdmin.jsx";
 import MediaAdmin from "./MediaAdmin.jsx";
 import ActivityAdmin from "./ActivityAdmin.jsx";
+import CallLogForm from "./CallLogForm.jsx";
+import ScansAdmin from "./ScansAdmin.jsx";
 import TeamAdmin from "./TeamAdmin.jsx";
 import { tabsFor, isReadOnly, ROLE_LABEL } from "./roles.js";
 import { S } from "./ui.js";
@@ -93,13 +95,13 @@ export default function DashboardPage() {
   }
 
   const badge = n => (n ? " (" + n + " new)" : "");
-  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"], ["activity", "Activity"], ["team", "Team"]].filter(([id]) => allowed.includes(id));
+  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["calllog", "Log a call"], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"], ["activity", "Activity"], ["scans", "QR scans"], ["team", "Team"]].filter(([id]) => allowed.includes(id));
   return (
     <div style={S.wrap}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 26 }}>
         <div>
-          <h1 style={{ fontSize: 28 }}>Website dashboard</h1>
-          <p style={{ fontSize: 13, color: "#777", marginTop: 4 }}>Signed in as {staff.name ? staff.name + " · " : ""}{session.user.email} ({ROLE_LABEL[role] || role})</p>
+          <h1 style={{ fontSize: 28 }}>{staff.name ? "Welcome, " + staff.name.split(" ")[0] : "Website dashboard"}</h1>
+          <p style={{ fontSize: 13, color: "#777", marginTop: 4 }}>Peacock Paints website dashboard · signed in as {session.user.email} ({ROLE_LABEL[role] || role})</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <a href="/" style={{ ...S.btnGhost, textDecoration: "none" }}>View website</a>
@@ -127,6 +129,8 @@ export default function DashboardPage() {
       {shownTab === "alerts" && <AlertsAdmin isAdmin={role === "admin"} onChange={countNew} />}
       {shownTab === "subscribers" && <SubscribersAdmin />}
       {shownTab === "activity" && <ActivityAdmin team={team} />}
+      {shownTab === "calllog" && <CallLogForm onChange={countNew} />}
+      {shownTab === "scans" && <ScansAdmin />}
       {shownTab === "team" && <TeamAdmin me={{ uid, role }} />}
     </div>
   );

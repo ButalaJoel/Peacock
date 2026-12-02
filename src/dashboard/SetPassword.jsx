@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase.js";
+import PasswordInput from "./PasswordInput.jsx";
 import { S, msgStyle } from "./ui.js";
 
 // Used twice: after opening a password-reset email link, and from "Change password" while signed in.
@@ -29,10 +30,10 @@ export default function SetPassword({ title, intro, onDone, onCancel }) {
         {intro && <p style={{ fontSize: 14, color: "#666", marginBottom: 12 }}>{intro}</p>}
         {msg && <div role={msg.ok ? "status" : "alert"} style={msgStyle(msg.ok)}>{msg.text}</div>}
         <label style={S.label} htmlFor="sp-pass">New password</label>
-        <input id="sp-pass" type="password" autoComplete="new-password" required minLength={10} value={pass} onChange={e => setPass(e.target.value)} style={S.input} />
+        <PasswordInput id="sp-pass" autoComplete="new-password" required minLength={10} value={pass} onChange={e => setPass(e.target.value)} />
         <p style={S.hint}>At least 10 characters. A short sentence is easy to remember and hard to guess.</p>
         <label style={S.label} htmlFor="sp-again">Type it again</label>
-        <input id="sp-again" type="password" autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} style={S.input} />
+        <PasswordInput id="sp-again" autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} />
         <div style={{ display: "flex", gap: 10, marginTop: 22 }}>
           <button type="submit" disabled={busy} style={{ ...S.btn, flex: 1, opacity: busy ? .6 : 1 }}>{busy ? "Saving..." : "Save password"}</button>
           {onCancel && <button type="button" style={S.btnGhost} onClick={onCancel}>Cancel</button>}
