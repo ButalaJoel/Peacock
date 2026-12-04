@@ -9,6 +9,7 @@ const SECTIONS = [
     "Contact messages: your name, phone number, email address and what you write to us.",
     "Distributor and dealer applications: your name, phone, email, business name, shop location, four photos of your shop, years in business, registration and tax (TIN) status, and the name, phone number and relationship of a next of kin.",
     "Complaints and feedback: your name, phone or email, the product, where you bought it, and your message and rating.",
+    "Visit statistics: we count visits to this website with Vercel Web Analytics and Google Analytics, so we can see which pages are useful. They record things like the page, the country, the type of device and how you found us; Google Analytics uses cookies to do this. We do not use them to identify you.",
     "WhatsApp and email: when you use the WhatsApp or email buttons, the message is sent from your own app, so WhatsApp or your email provider handles it under their own terms.",
   ]],
   ["Why we use it", [
