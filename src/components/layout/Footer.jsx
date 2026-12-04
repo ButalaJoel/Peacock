@@ -27,7 +27,7 @@ export default function Footer() {
             <p style={{ fontSize: 13, color: "rgba(255,255,255,.7)", lineHeight: 1.7, marginBottom: 12 }}>{CONTACT.address}</p>
             <a href={"tel:" + CONTACT.phones[0].replace(/[^+\d]/g, "")} style={{ display: "flex", alignItems: "center", gap: 8 }}><PhoneIcon /> {CONTACT.phones.join(" / ")}</a>
             <a href={"mailto:" + CONTACT.salesEmail} style={{ display: "flex", alignItems: "center", gap: 8 }}><MailIcon /> {CONTACT.salesEmail}</a>
-            <a href="#" onClick={e => { e.preventDefault(); setQuoteOpen(true); }} style={{ color: "#fff", fontWeight: 600 }}>Request a quote</a>
+            <a href={makeHref("get-a-quote")} onClick={e => { e.preventDefault(); setQuoteOpen(true); }} style={{ color: "#fff", fontWeight: 600 }}>Request a quote</a>
           </div>
         </div>
         <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", padding: "20px 0", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
