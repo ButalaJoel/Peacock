@@ -17,7 +17,7 @@ export default function AwardsSection() {
           <figure key={a.id} style={{ margin: 0 }}>
             <button type="button" onClick={() => setOpen(i)} aria-label={"Enlarge: " + a.title}
               style={{ display: "block", width: "100%", padding: 0, border: "1px solid #eee", borderRadius: 14, overflow: "hidden", background: "#f6f4f1", cursor: "zoom-in" }}>
-              <img src={a.image_url} alt={a.title} loading="lazy" style={{ display: "block", width: "100%", height: 220, objectFit: "contain" }} />
+              <img src={a.image_url} alt={a.title} loading="lazy" style={{ display: "block", width: "100%", height: 220, objectFit: "contain", mixBlendMode: "multiply" }} />
             </button>
             <figcaption style={{ marginTop: 10 }}>
               <strong style={{ fontSize: 15 }}>{a.title}</strong>
