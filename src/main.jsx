@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { trackScan } from './lib/track.js'
+import { startAnalytics } from './lib/analytics.js'
 
 // Old links looked like https://www.peacock.co.ug/#/product/x. Send them to the real page (/product/x).
 const legacy = /^#\/(.+)$/.exec(window.location.hash)
@@ -15,4 +16,5 @@ if (legacy && window.location.pathname === '/') {
   if (root.hasChildNodes()) hydrateRoot(root, app)
   else createRoot(root).render(app)
   trackScan()
+  startAnalytics()
 }
