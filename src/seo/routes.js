@@ -43,7 +43,9 @@ function productMeta(p) {
   const bits = [p.desc];
   if (p.coverage) bits.push("Coverage " + p.coverage + ".");
   if (p.packSizes && p.packSizes.length) bits.push("Pack sizes " + p.packSizes.join(", ") + ".");
-  return { title: p.name + " | " + (cat ? cat.label + " | " : "") + SITE_NAME, description: clip(bits.join(" ")) };
+  // Google cuts titles at about 65 characters: keep the category only when it fits.
+  const full = p.name + " | " + (cat ? cat.label + " | " : "") + SITE_NAME;
+  return { title: full.length <= 65 ? full : p.name + " | " + SITE_NAME, description: clip(bits.join(" ")) };
 }
 
 // Returns { path, title, description, noindex, jsonld[] } for any path, or the home page defaults for unknown ones.
