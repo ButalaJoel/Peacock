@@ -52,7 +52,7 @@ export default function Header() {
         </nav>
 
         <div className="pill-actions">
-          <button className="pill-icon" aria-label="Search" onClick={() => setSearchOpen(true)}><SearchIcon /></button>
+          <button className="pill-icon" aria-label="Search" title="Search tools, paints and colours (press /)" onClick={() => setSearchOpen(true)} style={{ width: "auto", padding: "0 12px", borderRadius: 20, gap: 6 }}><SearchIcon /><span className="pill-search-label">Search</span></button>
           <button className="pill-icon" aria-label="Cart" onClick={() => setCartOpen(true)}>
             <CartIcon />
             {cartCount > 0 && <span className="pill-badge">{cartCount}</span>}
