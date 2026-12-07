@@ -18,6 +18,7 @@ import ActivityAdmin from "./ActivityAdmin.jsx";
 import CallLogForm from "./CallLogForm.jsx";
 import ScansAdmin from "./ScansAdmin.jsx";
 import TeamAdmin from "./TeamAdmin.jsx";
+import ForwardsAdmin from "./ForwardsAdmin.jsx";
 import { tabsFor, isReadOnly, ROLE_LABEL } from "./roles.js";
 import { S } from "./ui.js";
 
@@ -30,7 +31,7 @@ export default function DashboardPage() {
   const [tab, setTab] = useState("projects");
   // "recovery" = arrived from a password-reset email link; "change" = signed-in person chose Change password.
   const [pwMode, setPwMode] = useState(null);
-  const [fresh, setFresh] = useState({ quotes: 0, enquiries: 0, alerts: 0, applications: 0, feedback: 0, professionals: 0 });
+  const [fresh, setFresh] = useState({ quotes: 0, enquiries: 0, alerts: 0, applications: 0, feedback: 0, professionals: 0, forwards: 0 });
   const uid = session ? session.user.id : null;
 
   useEffect(() => {
@@ -69,8 +70,10 @@ export default function DashboardPage() {
   const countNew = useCallback(() => {
     const count = table => supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "new").then(({ count: c }) => c || 0);
     const openAlerts = supabase.from("lead_alerts").select("id", { count: "exact", head: true }).eq("status", "open").then(({ count: c }) => c || 0);
-    Promise.all([count("quote_requests"), count("enquiries"), openAlerts, count("dealer_applications"), count("feedback"), count("professional_requests")]).then(([quotes, enquiries, alerts, applications, feedback, professionals]) => setFresh({ quotes, enquiries, alerts, applications, feedback, professionals }));
-  }, []);
+    // Cases a colleague forwarded to me that I have not answered yet (0 until 14-forwarding.sql has been run).
+    const forwards = supabase.from("case_forwards").select("id", { count: "exact", head: true }).eq("to_user", uid).eq("status", "open").then(({ count: c }) => c || 0);
+    Promise.all([count("quote_requests"), count("enquiries"), openAlerts, count("dealer_applications"), count("feedback"), count("professional_requests"), forwards]).then(([quotes, enquiries, alerts, applications, feedback, professionals, fwd]) => setFresh({ quotes, enquiries, alerts, applications, feedback, professionals, forwards: fwd }));
+  }, [uid]);
   useEffect(() => { if (supabase && isStaff) countNew(); }, [isStaff, tab, countNew]);
 
   if (!supabase) return <p style={{ padding: 60, textAlign: "center" }}>The database is not connected yet (src/config/supabase.js is blank).</p>;
@@ -95,7 +98,7 @@ export default function DashboardPage() {
   }
 
   const badge = n => (n ? " (" + n + " new)" : "");
-  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["calllog", "Log a call"], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"], ["activity", "Activity"], ["scans", "QR scans"], ["team", "Team"]].filter(([id]) => allowed.includes(id));
+  const TABS = [["projects", "Projects"], ["news", "News & updates"], ["quotes", "Quote requests" + badge(fresh.quotes)], ["enquiries", "Enquiries" + badge(fresh.enquiries)], ["applications", "Applications" + badge(fresh.applications)], ["calllog", "Log a call"], ["feedback", "Feedback" + badge(fresh.feedback)], ["reviews", "Reviews"], ["professionals", "Professionals" + badge(fresh.professionals)], ["awards", "Awards"], ["media", "Media library"], ["alerts", "Alerts" + (fresh.alerts ? " (" + fresh.alerts + " waiting)" : "")], ["subscribers", "Newsletter subscribers"], ["activity", "Activity"], ["scans", "QR scans"], ["forwards", "Forwarded to me" + (fresh.forwards ? " (" + fresh.forwards + " waiting)" : "")], ["team", "Team"]].filter(([id]) => allowed.includes(id));
   return (
     <div style={S.wrap}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 26 }}>
@@ -131,6 +134,7 @@ export default function DashboardPage() {
       {shownTab === "activity" && <ActivityAdmin team={team} />}
       {shownTab === "calllog" && <CallLogForm onChange={countNew} />}
       {shownTab === "scans" && <ScansAdmin />}
+      {shownTab === "forwards" && <ForwardsAdmin me={{ uid, role }} onChange={countNew} />}
       {shownTab === "team" && <TeamAdmin me={{ uid, role }} />}
     </div>
   );

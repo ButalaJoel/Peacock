@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
+import ForwardCase from "./ForwardCase.jsx";
 
 const STATUSES = [["new", "New"], ["investigating", "Investigating"], ["resolved", "Resolved"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], investigating: ["#eef3fb", "#1f4f94"], resolved: ["#e9f6ee", "#1d6b3a"], closed: ["#f2f2f2", "#666"] };
@@ -13,6 +15,7 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
   const [status, setStatus] = useState("all");
   const [open, setOpen] = useState(null);
   const [notes, setNotes] = useState({});
+  const { pending, act } = useAction(setMsg);
 
   useEffect(() => {
     let off = false;
@@ -22,31 +25,40 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
   }, [tick]);
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
 
-  async function changeStatus(r, next) {
+  const changeStatus = (r, next) => act("status:" + r.id, async () => {
     const patch = { status: next, resolved_at: next === "resolved" || next === "closed" ? (r.resolved_at || new Date().toISOString()) : null };
     const { error } = await supabase.from("feedback").update(patch).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
-  }
-  async function sendToQa(r) {
+    if (error) return "Could not update " + r.reference + ": " + error.message;
+    refresh();
+  }, r.reference + " is now " + (STATUSES.find(x => x[0] === next) || [0, next])[1] + ".");
+  const sendToQa = r => {
     if (!window.confirm("Send this feedback to QA? They will see it in their own list.")) return;
-    const { error } = await supabase.from("feedback").update({ qa_flag: true }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not send to QA: " + error.message }); else { setMsg({ ok: true, text: "Sent to QA." }); refresh(); }
-  }
-  async function saveResolution(r) {
-    const { error } = await supabase.from("feedback").update({ resolution: (notes[r.id] != null ? notes[r.id] : r.resolution || "").trim() || null }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not save: " + error.message }); else { setMsg({ ok: true, text: "Saved." }); refresh(); }
-  }
-  async function makeReview(r) {
+    act("qa:" + r.id, async () => {
+      const { error } = await supabase.from("feedback").update({ qa_flag: true }).eq("id", r.id);
+      if (error) return "Could not send to QA: " + error.message;
+      refresh();
+    }, r.reference + " was sent to QA.");
+  };
+  // Saves the written answer. The status is saved the moment it is chosen, and each of the two shows its own confirmation.
+  const saveResolution = r => act("save:" + r.id, async () => {
+    const text = (notes[r.id] != null ? notes[r.id] : r.resolution || "").trim();
+    const { error } = await supabase.from("feedback").update({ resolution: text || null }).eq("id", r.id);
+    if (error) return "Could not save the message for " + r.reference + ": " + error.message;
+    refresh();
+  }, "Saved what we did for " + r.reference + ".");
+  const makeReview = r => act("review:" + r.id, async () => {
     const first = (r.name || "Customer").trim().split(/\s+/)[0];
     const { error } = await supabase.from("reviews").insert({ feedback_id: r.id, display_name: first.slice(0, 60), rating: r.rating, body: r.message.slice(0, 600), product: r.product || null, place: r.place || null, published: false });
-    if (error) setMsg({ ok: false, text: "Could not create the review: " + error.message + " (has 07-peacock-reviews.sql been run?)" });
-    else setMsg({ ok: true, text: "Added to the Reviews tab as a draft. Check the wording there, then publish it." });
-  }
-  async function remove(r) {
+    if (error) return "Could not create the review: " + error.message + " (has 07-peacock-reviews.sql been run?)";
+  }, "Added to the Reviews tab as a draft. Check the wording there, then publish it.");
+  const remove = r => {
     if (!window.confirm("Delete this message from " + r.name + " for good?")) return;
-    const { error } = await supabase.from("feedback").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); refresh(); }
-  }
+    act("delete:" + r.id, async () => {
+      const { error } = await supabase.from("feedback").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      refresh();
+    }, "Deleted " + r.reference + ".");
+  };
 
   const shown = (rows || []).filter(r => (status === "all" || r.status === status));
   const exportCsv = () => downloadCsv("peacock-feedback.csv", toCsv(shown, [
@@ -59,7 +71,7 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Feedback</h2>
-        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Messages from the Feedback page. Contact the customer yourself, write what was done under "What we did", then set the status to Resolved. Changing the status from New marks the alert as handled.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -84,12 +96,12 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
                 <p style={{ fontSize: 14, color: "#333", margin: "8px 0 0", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{isOpen ? r.message : r.message.length > 160 ? r.message.slice(0, 160) + "..." : r.message}</p>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <select aria-label="Status" disabled={ro} style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label="Status" disabled={ro || !!pending} style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <button style={S.small} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
             </div>
             {isOpen && (
-              <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <fieldset disabled={!!ro || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
                 <div style={{ fontSize: 13, color: "#555", marginBottom: 8 }}>{r.handled_by_name ? <span>Last handled by <strong>{r.handled_by_name}</strong> on {when(r.handled_at)}</span> : "Not handled yet"}{r.qa_flag ? <strong style={{ color: "#a4510f" }}> · Sent to QA</strong> : null}</div>
                 {(r.invoice_no || r.quantity || r.batch_no || r.tech_notes || r.source === "call") && (
@@ -104,7 +116,7 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
                 <label style={S.label}>What we did (private)</label>
                 <textarea style={{ ...S.input, minHeight: 70 }} defaultValue={r.resolution || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                 <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button style={S.btn} onClick={() => saveResolution(r)}>Save</button>
+                  <button style={S.btn} onClick={() => saveResolution(r)}>{pending === "save:" + r.id ? "Saving..." : "Save"}</button>
                   {r.rating >= 4 && r.publish_ok && <button style={S.btnGhost} onClick={() => makeReview(r)}>Make a review</button>}
                   {!r.qa_flag && me && ["admin", "sales", "care"].includes(me.role) && <button style={S.btnGhost} onClick={() => sendToQa(r)}>Send to QA</button>}
                   {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>}
@@ -112,6 +124,7 @@ export default function FeedbackAdmin({ ro, isAdmin, onChange, me }) {
               </div>
               </fieldset>
             )}
+            {isOpen && <ForwardCase table="feedback" id={r.id} refText={r.reference} />}
           </div>
         );
       })}

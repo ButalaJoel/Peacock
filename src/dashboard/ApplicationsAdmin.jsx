@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
+import ForwardCase from "./ForwardCase.jsx";
 
 const STATUSES = [["new", "New"], ["reviewing", "Reviewing"], ["approved", "Approved"], ["declined", "Declined"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], reviewing: ["#eef3fb", "#1f4f94"], approved: ["#e9f6ee", "#1d6b3a"], declined: ["#f2f2f2", "#666"] };
@@ -33,6 +35,7 @@ export default function ApplicationsAdmin({ ro, isAdmin, onChange }) {
   const [msg, setMsg] = useState(null);
   const [status, setStatus] = useState("all");
   const [open, setOpen] = useState(null);
+  const { pending, act } = useAction(setMsg);
   const [notes, setNotes] = useState({});
 
   useEffect(() => {
@@ -43,20 +46,25 @@ export default function ApplicationsAdmin({ ro, isAdmin, onChange }) {
   }, [tick]);
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
 
-  async function changeStatus(r, next) {
+  const changeStatus = (r, next) => act("st:" + r.id, async () => {
     const { error } = await supabase.from("dealer_applications").update({ status: next }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
-  }
-  async function saveNotes(r) {
+    if (error) return "Could not update: " + error.message;
+    refresh();
+  }, "Status of " + r.business_name + " set to " + next + ".");
+  const saveNotes = (r) => act("nt:" + r.id, async () => {
     const { error } = await supabase.from("dealer_applications").update({ staff_notes: (notes[r.id] != null ? notes[r.id] : r.staff_notes || "").trim() || null }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not save notes: " + error.message }); else { setMsg({ ok: true, text: "Notes saved." }); refresh(); }
-  }
-  async function remove(r) {
-    if (!window.confirm("Delete the application from " + r.business_name + " and its photos for good?")) return;
-    if (r.photos && r.photos.length) await supabase.storage.from("applications").remove(r.photos);
-    const { error } = await supabase.from("dealer_applications").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); refresh(); }
-  }
+    if (error) return "Could not save notes: " + error.message;
+    refresh();
+  }, "Notes saved for " + r.business_name + ".");
+  const remove = (r) => {
+      if (!window.confirm("Delete the application from " + r.business_name + " and its photos for good?")) return;
+    return act("rm:" + r.id, async () => {
+      if (r.photos && r.photos.length) await supabase.storage.from("applications").remove(r.photos);
+      const { error } = await supabase.from("dealer_applications").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      refresh();
+    }, "Deleted.");
+  };
 
   const shown = (rows || []).filter(r => status === "all" || r.status === status);
   const exportCsv = () => downloadCsv("peacock-applications.csv", toCsv(shown, [
@@ -71,7 +79,7 @@ export default function ApplicationsAdmin({ ro, isAdmin, onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Distributor and dealer applications</h2>
-        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Applications from the Distributor page, with the four shop photos. Only these details are collected now; terms are agreed when a contract is signed. Photos open in a private link that expires after an hour. Changing the status marks the alert as handled.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -93,12 +101,12 @@ export default function ApplicationsAdmin({ ro, isAdmin, onChange }) {
                 <div style={{ fontSize: 13, color: "#555", marginTop: 4 }}>{r.contact_person} · {r.phone}{r.email ? " · " + r.email : ""}</div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <select aria-label="Status" style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label="Status" style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} disabled={!!ro || !!pending} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <button style={S.small} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
             </div>
             {isOpen && (
-              <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <fieldset disabled={!!ro || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
                 {line("Address", r.shop_address)}
                 {line("Years in business", String(r.years_in_business))}
@@ -106,11 +114,12 @@ export default function ApplicationsAdmin({ ro, isAdmin, onChange }) {
                 {line("Tax", TAX[r.tax_status] + (r.tin_number ? " (" + r.tin_number + ")" : ""))}
                 {line("Next of kin", r.kin_name + ", " + r.kin_relationship + ", " + r.kin_phone)}
                 <div style={{ margin: "12px 0" }}><Photos paths={r.photos} /></div>
+                <ForwardCase table="dealer_applications" id={r.id} refText={r.business_name} />
                 <label style={S.label}>Staff notes (private)</label>
                 <textarea style={{ ...S.input, minHeight: 70 }} defaultValue={r.staff_notes || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                 <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button style={S.btn} onClick={() => saveNotes(r)}>Save notes</button>
-                  {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>}
+                  <button style={S.btn} onClick={() => saveNotes(r)}>{pending === "nt:" + r.id ? "Saving..." : "Save notes"}</button>
+                  {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Deleting..." : "Delete"}</button>}
                 </div>
               </div>
               </fieldset>

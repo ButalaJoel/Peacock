@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
+import ExportButton from "./ExportButton.jsx";
 
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
 const BLANK = { name: "", telegram_chat_id: "", email: "", level: 1, days: [0, 1, 2, 3, 4, 5, 6], active: true };
@@ -22,7 +24,8 @@ export default function AlertsAdmin({ isAdmin, onChange }) {
   const [msg, setMsg] = useState(null);
   const [form, setForm] = useState(BLANK);
   const [editing, setEditing] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const { pending, act } = useAction(setMsg);
+  const busy = !!pending;
 
   useEffect(() => {
     let off = false;
@@ -41,40 +44,42 @@ export default function AlertsAdmin({ isAdmin, onChange }) {
   useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 30000); return () => clearInterval(t); }, []);
 
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
-  const fail = (what, error) => setMsg({ ok: false, text: what + ": " + error.message });
 
-  async function take(a) {
+  const take = (a) => act("take:" + a.id, async () => {
     const { error } = await supabase.rpc("take_alert", { p_id: a.id });
-    if (error) fail("Could not take it", error); else { setMsg({ ok: true, text: "Done. Reminders for this request have stopped." }); refresh(); }
-  }
-  async function saveContact(e) {
+    if (error) return "Could not take it: " + error.message;
+    refresh();
+  }, "Done. Reminders for \"" + a.title + "\" have stopped.");
+  const saveContact = (e) => {
     e.preventDefault();
     const row = { name: form.name.trim(), telegram_chat_id: form.telegram_chat_id.trim() || null, email: form.email.trim() || null, level: Number(form.level), days: form.days, active: form.active };
     if (!row.name) return setMsg({ ok: false, text: "Enter a name." });
     if (!row.telegram_chat_id && !row.email) return setMsg({ ok: false, text: "Enter a Telegram chat id or an email, otherwise this person cannot be alerted." });
     if (!row.days.length) return setMsg({ ok: false, text: "Tick at least one day." });
-    setBusy(true);
-    const { error } = editing ? await supabase.from("team_contacts").update(row).eq("id", editing) : await supabase.from("team_contacts").insert(row);
-    setBusy(false);
-    if (error) return fail("Could not save", error);
-    setMsg({ ok: true, text: "Saved." }); setForm(BLANK); setEditing(null); refresh();
-  }
-  async function removeContact(c) {
+    return act("contact", async () => {
+      const { error } = editing ? await supabase.from("team_contacts").update(row).eq("id", editing) : await supabase.from("team_contacts").insert(row);
+      if (error) return "Could not save: " + error.message;
+      setForm(BLANK); setEditing(null); refresh();
+    }, "Saved " + row.name + ".");
+  };
+  const removeContact = (c) => {
     if (!window.confirm("Remove " + c.name + " from the alert list?")) return;
-    const { error } = await supabase.from("team_contacts").delete().eq("id", c.id);
-    if (error) fail("Could not remove", error); else refresh();
-  }
-  async function saveSettings(patch) {
+    return act("rmc:" + c.id, async () => {
+      const { error } = await supabase.from("team_contacts").delete().eq("id", c.id);
+      if (error) return "Could not remove: " + error.message;
+      refresh();
+    }, "Removed " + c.name + ".");
+  };
+  const saveSettings = (patch) => act("settings", async () => {
     const { error } = await supabase.from("alert_settings").update(patch).eq("id", 1);
-    if (error) fail("Could not save settings", error); else { setMsg({ ok: true, text: "Settings saved." }); refresh(); }
-  }
-  async function test() {
-    setBusy(true);
+    if (error) return "Could not save settings: " + error.message;
+    refresh();
+  }, "Settings saved.");
+  const test = () => act("test", async () => {
     const { data, error } = await supabase.rpc("send_test_alert");
-    setBusy(false);
-    if (error) fail("Test failed", error);
-    else setMsg({ ok: true, text: data ? "Test sent to " + data + " person(s). Check Telegram in a few seconds." : "No active team member to send to. Add someone first." });
-  }
+    if (error) return "Test failed: " + error.message;
+    setMsg({ ok: true, text: (data ? "Test sent to " + data + " person(s). Check Telegram in a few seconds." : "No active team member to send to. Add someone first.") });
+  });
   const toggleDay = d => setForm(f => ({ ...f, days: f.days.includes(d) ? f.days.filter(x => x !== d) : [...f.days, d] }));
   const edit = c => { setEditing(c.id); setForm({ name: c.name, telegram_chat_id: c.telegram_chat_id || "", email: c.email || "", level: c.level, days: c.days, active: c.active }); };
 
@@ -91,6 +96,7 @@ export default function AlertsAdmin({ isAdmin, onChange }) {
     <div>
       <h2 style={{ fontSize: 22, marginBottom: 8 }}>Alerts and reminders</h2>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Every new quote request, contact message and distributor application creates an alert. The first person on call is told at once, then reminded until someone presses "I'll take it" (or changes the request's status). If nobody does, the second-level people are told.</p>
+      <div style={{ marginBottom: 14 }}><ExportButton name="alerts" rows={alerts} columns={[[a => when(a.created_at), "Received"], ["title", "Alert"], ["status", "Status"], ["customer_name", "Customer"], ["customer_phone", "Phone"], ["customer_email", "Email"], ["reminders_sent", "Reminders sent"], [a => a.escalated_at ? when(a.escalated_at) : "", "Escalated"], ["summary", "Summary"]]} /></div>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
       {alerts === null && !msg && <p style={{ color: "#777" }}>Loading...</p>}
 
@@ -107,7 +113,7 @@ export default function AlertsAdmin({ isAdmin, onChange }) {
                   {a.summary && <p style={{ fontSize: 14, color: "#444", margin: "8px 0 0", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{a.summary}</p>}
                   <div style={{ fontSize: 13, color: "#555", marginTop: 6 }}>{[a.customer_name, a.customer_phone, a.customer_email].filter(Boolean).join(" · ")}</div>
                 </div>
-                <button style={S.btn} onClick={() => take(a)}>I'll take it</button>
+                <button style={S.btn} disabled={busy} onClick={() => take(a)}>{pending === "take:" + a.id ? "Saving..." : "I'll take it"}</button>
               </div>
             </div>
           ))}
@@ -147,7 +153,7 @@ export default function AlertsAdmin({ isAdmin, onChange }) {
                   <label><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Active</label>
                 </div>
                 <div style={{ display: "flex", gap: 10 }}>
-                  <button style={S.btn} disabled={busy}>{editing ? "Save changes" : "Add person"}</button>
+                  <button style={S.btn} disabled={busy}>{pending === "contact" ? "Saving..." : editing ? "Save changes" : "Add person"}</button>
                   {editing && <button type="button" style={S.btnGhost} onClick={() => { setEditing(null); setForm(BLANK); }}>Cancel</button>}
                 </div>
                 <p style={S.hint}>Level 1 people on call that day are told first. If nobody is ticked for today, all level 1 people are told. Days are Kampala time.</p>

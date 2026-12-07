@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
 import CaseMeta from "./CaseMeta.jsx";
+import { useAction } from "./useAction.js";
+import ForwardCase from "./ForwardCase.jsx";
 
 const STATUSES = [["new", "New"], ["replied", "Replied"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], replied: ["#e9f6ee", "#1d6b3a"], closed: ["#f2f2f2", "#666"] };
@@ -15,6 +17,7 @@ export default function EnquiriesAdmin({ ro, onChange, me, team }) {
   const [kind, setKind] = useState("all");
   const [status, setStatus] = useState("all");
   const [open, setOpen] = useState(null);
+  const { pending, act } = useAction(setMsg);
 
   useEffect(() => {
     let off = false;
@@ -25,15 +28,19 @@ export default function EnquiriesAdmin({ ro, onChange, me, team }) {
 
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
 
-  async function changeStatus(r, next) {
+  const changeStatus = (r, next) => act("st:" + r.id, async () => {
     const { error } = await supabase.from("enquiries").update({ status: next }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
-  }
-  async function remove(r) {
+    if (error) return "Could not update: " + error.message;
+    refresh();
+  }, "Status of " + ((r.details && r.details.reference) || r.name) + " set to " + next + ".");
+  const remove = (r) => {
     if (!window.confirm("Delete this enquiry from " + r.name + " for good?")) return;
-    const { error } = await supabase.from("enquiries").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); refresh(); }
-  }
+    return act("rm:" + r.id, async () => {
+      const { error } = await supabase.from("enquiries").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      refresh();
+    }, "Deleted.");
+  };
 
   const shown = (rows || []).filter(r => (kind === "all" || r.kind === kind) && (status === "all" || r.status === status));
   const exportCsv = () => downloadCsv("peacock-enquiries.csv", toCsv(shown, [
@@ -46,7 +53,7 @@ export default function EnquiriesAdmin({ ro, onChange, me, team }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Enquiries</h2>
-        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Messages from the Contact page and expressions of interest from the Distributor page appear here when the visitor presses the WhatsApp or email button. Reply from your own WhatsApp or email, then mark the status. Only authorised staff approve distributors.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -73,7 +80,7 @@ export default function EnquiriesAdmin({ ro, onChange, me, team }) {
                 <button style={S.small} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
               {isOpen && (
-                <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+                <fieldset disabled={!!ro || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee", fontSize: 14, lineHeight: 1.7 }}>
                   <p><strong>Phone:</strong> {r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "-"}{r.email ? <span> &nbsp; <strong>Email:</strong> <a href={"mailto:" + r.email}>{r.email}</a></span> : null}</p>
                   {dist && <p><strong>Business:</strong> {d.business || "-"} &nbsp; <strong>Operates in:</strong> {d.location || "-"}</p>}
@@ -82,7 +89,8 @@ export default function EnquiriesAdmin({ ro, onChange, me, team }) {
                   <CaseMeta r={r} table="enquiries" me={me} team={team} onChange={refresh} onError={t => setMsg({ ok: false, text: t })} />
                   <label style={S.label} htmlFor={"es-" + r.id}>Status</label>
                   <select id={"es-" + r.id} style={{ ...S.input, maxWidth: 220 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                  {me && me.role === "admin" && <div style={{ marginTop: 12 }}><button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete</button></div>}
+                  <ForwardCase table="enquiries" id={r.id} refText={d.reference || r.name} />
+                  {me && me.role === "admin" && <div style={{ marginTop: 12 }}><button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Deleting..." : "Delete"}</button></div>}
                 </div>
                 </fieldset>
               )}

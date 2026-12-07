@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
+import ForwardCase from "./ForwardCase.jsx";
 
 const STATUSES = [["new", "New"], ["verifying", "Verifying"], ["verified", "Verified"], ["declined", "Declined"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], verifying: ["#eef3fb", "#1f4f94"], verified: ["#e9f6ee", "#1d6b3a"], declined: ["#f2f2f2", "#666"] };
@@ -12,6 +14,7 @@ export default function ProfessionalsAdmin({ ro, isAdmin, onChange }) {
   const [msg, setMsg] = useState(null);
   const [status, setStatus] = useState("all");
   const [open, setOpen] = useState(null);
+  const { pending, act } = useAction(setMsg);
   const [notes, setNotes] = useState({});
 
   useEffect(() => {
@@ -22,19 +25,25 @@ export default function ProfessionalsAdmin({ ro, isAdmin, onChange }) {
   }, [tick]);
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
 
-  async function changeStatus(r, next) {
+  const changeStatus = (r, next) => act("st:" + r.id, async () => {
     const { error } = await supabase.from("professional_requests").update({ status: next }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
-  }
-  async function saveNotes(r) {
+    if (error) return "Could not update: " + error.message;
+    refresh();
+  }, "Status of " + r.name + " set to " + next + ".");
+  const saveNotes = (r) => act("nt:" + r.id, async () => {
     const { error } = await supabase.from("professional_requests").update({ staff_notes: (notes[r.id] != null ? notes[r.id] : r.staff_notes || "").trim() || null }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not save notes: " + error.message }); else { setMsg({ ok: true, text: "Notes saved." }); refresh(); }
-  }
-  async function remove(r) {
-    if (!window.confirm("Delete the request from " + r.name + " for good?")) return;
-    const { error } = await supabase.from("professional_requests").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); refresh(); }
-  }
+    if (error) return "Could not save notes: " + error.message;
+    refresh();
+  }, "Notes saved for " + r.name + ".");
+  const remove = (r) => {
+      if (!window.confirm("Delete the request from " + r.name + " for good?")) return;
+    return act("rm:" + r.id, async () => {
+  
+      const { error } = await supabase.from("professional_requests").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      refresh();
+    }, "Deleted.");
+  };
   const prof = r => r.profession === "Other" && r.profession_other ? "Other: " + r.profession_other : r.profession;
   const shown = (rows || []).filter(r => status === "all" || r.status === status);
   const exportCsv = () => downloadCsv("peacock-professionals.csv", toCsv(shown, [
@@ -47,7 +56,7 @@ export default function ProfessionalsAdmin({ ro, isAdmin, onChange }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Professionals' requests</h2>
-        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Requests from the Professionals page. Check who they are (call them, look at their company), set the status to Verifying then Verified, and note what you agreed. Technical information is shared by our team directly, never through the website. Changing the status marks the alert as handled.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -70,19 +79,20 @@ export default function ProfessionalsAdmin({ ro, isAdmin, onChange }) {
                 <p style={{ fontSize: 14, color: "#333", margin: "8px 0 0", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{isOpen || r.problem.length <= 160 ? r.problem : r.problem.slice(0, 160) + "..."}</p>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <select aria-label="Status" style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label="Status" style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={r.status} disabled={!!ro || !!pending} onChange={e => changeStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <button style={S.small} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
             </div>
             {isOpen && (
-              <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <fieldset disabled={!!ro || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee" }}>
                 <div style={{ fontSize: 14, color: "#444", marginBottom: 10 }}><strong>Help wanted:</strong> {(r.data_wanted || []).length ? r.data_wanted.join("; ") : "not specified"}</div>
+                <ForwardCase table="professional_requests" id={r.id} refText={r.name} />
                 <label style={S.label}>Staff notes (private)</label>
                 <textarea style={{ ...S.input, minHeight: 70 }} defaultValue={r.staff_notes || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                 <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                  <button style={S.btn} onClick={() => saveNotes(r)}>Save notes</button>
-                  {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>}
+                  <button style={S.btn} onClick={() => saveNotes(r)}>{pending === "nt:" + r.id ? "Saving..." : "Save notes"}</button>
+                  {isAdmin && <button style={S.btnGhost} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Deleting..." : "Delete"}</button>}
                 </div>
               </div>
               </fieldset>

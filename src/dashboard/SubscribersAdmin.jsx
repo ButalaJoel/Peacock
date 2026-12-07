@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
 
 export default function SubscribersAdmin() {
   const [rows, setRows] = useState(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState(null);
+  const { pending, act } = useAction(setMsg);
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -16,12 +18,14 @@ export default function SubscribersAdmin() {
     return () => { off = true; };
   }, [tick]);
 
-  async function remove(r) {
+  const remove = (r) => {
     if (!window.confirm("Remove " + r.email + " from the list?")) return;
-    const { error } = await supabase.from("subscribers").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not remove: " + error.message });
-    else { setMsg({ ok: true, text: "Removed." }); setTick(t => t + 1); }
-  }
+    return act("rm:" + r.id, async () => {
+      const { error } = await supabase.from("subscribers").delete().eq("id", r.id);
+      if (error) return "Could not remove: " + error.message;
+      setTick(t => t + 1);
+    }, "Removed " + r.email + ".");
+  };
 
   const shown = (rows || []).filter(r => !q.trim() || r.email.toLowerCase().includes(q.trim().toLowerCase()));
   const exportCsv = () => downloadCsv("peacock-subscribers.csv", toCsv(shown, [["email", "Email"], [r => when(r.created_at), "Subscribed"], ["source", "Source"]]));
@@ -41,7 +45,7 @@ export default function SubscribersAdmin() {
           <div key={r.id} style={{ ...S.card, padding: "10px 16px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 240px", fontWeight: 600, wordBreak: "break-all" }}>{r.email}</div>
             <div style={{ fontSize: 13, color: "#888" }}>{when(r.created_at)}</div>
-            <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Remove</button>
+            <button style={{ ...S.small, color: "#a12b1f" }} disabled={!!pending} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Removing..." : "Remove"}</button>
           </div>
         ))}
       </div>
