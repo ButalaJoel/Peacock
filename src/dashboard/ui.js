@@ -11,4 +11,4 @@ export const S = {
   btnGhost: { padding: "10px 18px", borderRadius: 9, border: "1px solid #ccc", background: "#fff", color: "#333", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
   small: { padding: "6px 12px", borderRadius: 7, border: "1px solid #d0d0d0", background: "#fff", color: "#333", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
 };
-export const msgStyle = ok => ({ padding: "11px 14px", borderRadius: 9, fontSize: 14, marginBottom: 16, background: ok ? "#e9f6ee" : "#fdecea", color: ok ? "#1d6b3a" : "#a12b1f", border: "1px solid " + (ok ? "#bfe3cb" : "#f3c2bc") });
+export const msgStyle = ok => ({ padding: "11px 14px", borderRadius: 9, fontSize: 14, marginBottom: 16, position: "sticky", top: 8, zIndex: 30, boxShadow: "0 4px 14px rgba(0,0,0,.12)", background: ok ? "#e9f6ee" : "#fdecea", color: ok ? "#1d6b3a" : "#a12b1f", border: "1px solid " + (ok ? "#bfe3cb" : "#f3c2bc") });

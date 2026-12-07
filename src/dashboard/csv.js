@@ -11,7 +11,10 @@ export function toCsv(rows, columns) {
   return "﻿" + [head].concat(body).join("\r\n");
 }
 
+// The file name gets today's date (peacock-feedback-2026-12-07.csv) so reports kept from different days do not overwrite each other.
 export function downloadCsv(name, text) {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" });
+  name = name.replace(/\.csv$/, "") + "-" + day + ".csv";
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();

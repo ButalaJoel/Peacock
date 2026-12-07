@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { S, msgStyle } from "./ui.js";
 import { ROLE_LABEL } from "./roles.js";
+import { useAction } from "./useAction.js";
+import ExportButton from "./ExportButton.jsx";
 
 const ROLES = ["admin", "editor", "sales", "care", "qa", "gm", "agent"];
 const WHAT = {
@@ -15,39 +17,44 @@ export default function TeamAdmin({ me }) {
   const [list, setList] = useState(null);
   const [msg, setMsg] = useState(null);
   const [form, setForm] = useState({ email: "", name: "", role: "agent" });
+  const { pending, act } = useAction(setMsg);
   const load = useCallback(() => {
     supabase.rpc("team_directory").then(({ data, error }) => { if (error) setMsg({ ok: false, text: "Could not load the team: " + error.message }); else setList(data); });
   }, []);
   useEffect(() => { load(); }, [load]);
-  async function save(email, name, role) {
+  const save = (email, name, role) => act("save:" + email, async () => {
     const { error } = await supabase.rpc("add_staff", { p_email: email, p_role: role, p_name: name });
-    if (error) setMsg({ ok: false, text: error.message }); else { setMsg({ ok: true, text: "Saved." }); load(); }
-    return !error;
-  }
+    if (error) return error.message;
+    load();
+  }, "Saved " + (name || email) + " as " + (ROLE_LABEL[role] || role) + ".");
   async function add(e) {
     e.preventDefault();
     if (!form.email.trim()) return;
     if (await save(form.email, form.name, form.role)) setForm({ email: "", name: "", role: "agent" });
   }
-  async function remove(p) {
+  const remove = (p) => {
     if (!window.confirm("Remove " + p.full_name + " from the dashboard? Their login stays, but they can no longer see anything. Their past activity stays on record.")) return;
-    const { error } = await supabase.rpc("remove_staff", { p_user: p.user_id });
-    if (error) setMsg({ ok: false, text: error.message }); else { setMsg({ ok: true, text: "Removed." }); load(); }
-  }
+    return act("rm:" + p.user_id, async () => {
+      const { error } = await supabase.rpc("remove_staff", { p_user: p.user_id });
+      if (error) return error.message;
+      load();
+    }, "Removed " + p.full_name + ".");
+  };
   return (
     <div>
       <h2 style={{ fontSize: 22, marginBottom: 6 }}>Team</h2>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Everyone gets their own login so each response is recorded against a named person. Never share a login.</p>
+      <div style={{ marginBottom: 14 }}><ExportButton name="team" rows={list} columns={[["full_name", "Name"], ["email", "Email"], [p => ROLE_LABEL[p.role] || p.role, "Role"]]} /></div>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
       {list === null && !msg && <p style={{ color: "#777" }}>Loading...</p>}
       <div style={{ display: "grid", gap: 8, marginBottom: 28 }}>
         {(list || []).map(p => (
           <div key={p.user_id} style={{ ...S.card, padding: "12px 16px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 220px" }}><strong>{p.full_name}</strong><div style={{ fontSize: 13, color: "#777" }}>{p.email}</div></div>
-            <select aria-label={"Role for " + p.full_name} style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={p.role} disabled={p.user_id === me.uid} onChange={e => save(p.email, p.full_name, e.target.value)}>
+            <select aria-label={"Role for " + p.full_name} style={{ ...S.input, width: "auto", padding: "7px 10px", fontSize: 13 }} value={p.role} disabled={p.user_id === me.uid || !!pending} onChange={e => save(p.email, p.full_name, e.target.value)}>
               {(ROLES.includes(p.role) ? ROLES : [p.role, ...ROLES]).map(r => <option key={r} value={r}>{ROLE_LABEL[r] || r}</option>)}
             </select>
-            {p.user_id !== me.uid && <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(p)}>Remove</button>}
+            {p.user_id !== me.uid && <button style={{ ...S.small, color: "#a12b1f" }} disabled={!!pending} onClick={() => remove(p)}>{pending === "rm:" + p.user_id ? "Removing..." : "Remove"}</button>}
           </div>
         ))}
       </div>
@@ -62,7 +69,7 @@ export default function TeamAdmin({ me }) {
           <label style={S.label} htmlFor="tm-role">Role</label>
           <select id="tm-role" style={S.input} value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           <p style={S.hint}>{WHAT[form.role]}</p>
-          <button style={{ ...S.btn, marginTop: 14 }} type="submit">Save person</button>
+          <button style={{ ...S.btn, marginTop: 14 }} type="submit" disabled={!!pending}>{pending && pending.startsWith("save:") ? "Saving..." : "Save person"}</button>
         </form>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { S, msgStyle } from "./ui.js";
+import ExportButton from "./ExportButton.jsx";
 
 const DAY = 86400000;
 
@@ -28,6 +29,7 @@ export default function ScansAdmin() {
     <div>
       <h2 style={{ fontSize: 22, marginBottom: 6 }}>QR scans</h2>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Each time someone opens a page from one of our printed QR codes it is counted once per visit, with no personal details. Overall website visitors, countries and devices are in Vercel, under your project, Analytics.</p>
+      <div style={{ marginBottom: 14 }}><ExportButton name="qr-scans" rows={list} columns={[["path", "Page"], ["d1", "Today"], ["d7", "7 days"], ["d30", "30 days"], ["all", "All time"]]} /></div>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
       {rows === null && !msg && <p style={{ color: "#777" }}>Loading...</p>}
       {rows && list.length === 0 && <div style={S.card}><p style={{ fontSize: 15, color: "#555" }}>No scans yet.</p></div>}

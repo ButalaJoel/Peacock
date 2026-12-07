@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { PRODUCTS } from "../data/products.catalogue.js";
 import { S, msgStyle } from "./ui.js";
+import { when } from "./csv.js";
+import { useAction } from "./useAction.js";
+import ExportButton from "./ExportButton.jsx";
 
 const blank = { type: "feedback", name: "", phone: "", invoice_no: "", product: "", message: "", invoice_date: "", quantity: "", batch_no: "", tech_notes: "", place: "", email: "", rating: "" };
 const NAMES = [...new Set(PRODUCTS.map(p => p.name))].sort();
@@ -11,8 +14,19 @@ const NAMES = [...new Set(PRODUCTS.map(p => p.name))].sort();
 export default function CallLogForm({ onChange }) {
   const [f, setF] = useState(blank);
   const [msg, setMsg] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const { pending, act } = useAction(setMsg);
+  const busy = !!pending;
   const [done, setDone] = useState(null);
+  const [calls, setCalls] = useState(null);
+  const [tick, setTick] = useState(0);
+  const top = useRef(null);
+  const last = useRef({ sig: "", ref: "", at: 0 });
+  useEffect(() => {
+    let off = false;
+    supabase.from("feedback").select("reference, type, name, phone, invoice_no, product, message, status, created_at, logged_by_name").eq("source", "call").order("created_at", { ascending: false }).limit(300)
+      .then(({ data }) => { if (!off) setCalls(data || []); });
+    return () => { off = true; };
+  }, [tick]);
   const set = k => e => setF(v => ({ ...v, [k]: e.target.value }));
   const field = (k, label, props = {}) => (
     <>
@@ -21,28 +35,39 @@ export default function CallLogForm({ onChange }) {
     </>
   );
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
-    setMsg(null); setBusy(true);
-    const { data, error } = await supabase.rpc("log_customer_call", {
-      p_type: f.type, p_name: f.name, p_phone: f.phone, p_invoice_no: f.invoice_no, p_product: f.product, p_message: f.message,
-      p_invoice_date: f.invoice_date || null, p_quantity: f.quantity || null, p_batch_no: f.batch_no || null, p_tech_notes: f.tech_notes || null,
-      p_place: f.place || null, p_email: f.email || null, p_rating: f.rating ? Number(f.rating) : null,
+    // The same call sent twice within 15 minutes (a double click, or a second tap when the page looked idle) is not saved again.
+    const sig = [f.type, f.name, f.phone, f.invoice_no, f.message].map(x => String(x).trim().toLowerCase()).join("|");
+    if (last.current.sig === sig && Date.now() - last.current.at < 15 * 60 * 1000) {
+      setDone({ reference: last.current.ref, complaint: f.type === "complaint", again: true });
+      setF(blank);
+      if (top.current) top.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    setDone(null);
+    return act("call", async () => {
+      const { data, error } = await supabase.rpc("log_customer_call", {
+        p_type: f.type, p_name: f.name, p_phone: f.phone, p_invoice_no: f.invoice_no, p_product: f.product, p_message: f.message,
+        p_invoice_date: f.invoice_date || null, p_quantity: f.quantity || null, p_batch_no: f.batch_no || null, p_tech_notes: f.tech_notes || null,
+        p_place: f.place || null, p_email: f.email || null, p_rating: f.rating ? Number(f.rating) : null,
+      });
+      if (error) return error.message;
+      last.current = { sig, ref: data, at: Date.now() };
+      setDone({ reference: data, complaint: f.type === "complaint" });
+      setF(blank); setTick(t => t + 1);
+      if (onChange) onChange();
+      if (top.current) top.current.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    setBusy(false);
-    if (error) return setMsg({ ok: false, text: error.message });
-    setDone({ reference: data, complaint: f.type === "complaint" });
-    setF(blank);
-    if (onChange) onChange();
   }
 
   return (
-    <div style={{ maxWidth: 720 }}>
+    <div style={{ maxWidth: 720 }} ref={top}>
       <h2 style={{ fontSize: 22, marginBottom: 6 }}>Log a customer call</h2>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Record what the customer told you on the follow-up call. Copy the details from the invoice. Batch number and technical notes are optional, so fill them in only if you have them.</p>
       {done && (
         <div role="status" style={msgStyle(true)}>
-          Saved as <strong>{done.reference}</strong>.{done.complaint ? " This is a complaint, so it is now in front of QA." : ""} You can log the next call below.
+          {done.again ? "This call was already saved a moment ago as " : "Saved as "}<strong>{done.reference}</strong>.{done.again ? " It was not saved a second time." : ""}{done.complaint ? " This is a complaint, so it is now in front of QA." : ""} You can log the next call below.
         </div>
       )}
       {msg && <div role="alert" style={msgStyle(false)}>{msg.text}</div>}
@@ -79,6 +104,21 @@ export default function CallLogForm({ onChange }) {
 
         <button type="submit" disabled={busy} style={{ ...S.btn, marginTop: 24, opacity: busy ? .6 : 1 }}>{busy ? "Saving..." : "Save this call"}</button>
       </form>
+
+      <div style={{ ...S.card, marginTop: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+          <h3 style={{ fontSize: 17 }}>Calls logged{calls ? " (" + calls.length + ")" : ""}</h3>
+          <ExportButton name="calls-logged" rows={calls} columns={[["reference", "Reference"], [r => when(r.created_at), "Logged"], ["type", "Type"], ["name", "Customer"], ["phone", "Phone"], ["invoice_no", "Invoice"], ["product", "Product"], ["message", "What the customer said"], ["status", "Status"], ["logged_by_name", "Logged by"]]} />
+        </div>
+        {calls === null && <p style={{ color: "#777", fontSize: 14 }}>Loading...</p>}
+        {calls && calls.length === 0 && <p style={{ color: "#777", fontSize: 14 }}>No calls logged yet.</p>}
+        {(calls || []).slice(0, 15).map(c => (
+          <div key={c.reference} style={{ borderTop: "1px solid #eee", padding: "8px 0", fontSize: 14 }}>
+            <strong>{c.reference}</strong> · {c.name} · {c.product} <span style={{ color: "#888", fontSize: 12 }}>· {c.type} · {when(c.created_at)}{c.logged_by_name ? " · " + c.logged_by_name : ""}</span>
+          </div>
+        ))}
+        {calls && calls.length > 15 && <p style={{ fontSize: 12, color: "#888", marginTop: 8 }}>Showing the latest 15. The spreadsheet has all {calls.length}.</p>}
+      </div>
     </div>
   );
 }

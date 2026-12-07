@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabase.js";
 import { toCsv, downloadCsv, when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
 import CaseMeta from "./CaseMeta.jsx";
+import { useAction } from "./useAction.js";
+import ForwardCase from "./ForwardCase.jsx";
 
 const STATUSES = [["new", "New"], ["contacted", "Contacted"], ["quoted", "Quoted"], ["closed", "Closed"]];
 const TONE = { new: ["#fff1e6", "#a4510f"], contacted: ["#e8f0fb", "#1f4f8f"], quoted: ["#efe9fb", "#5a2d9c"], closed: ["#f2f2f2", "#666"] };
@@ -14,6 +16,7 @@ export default function QuotesAdmin({ ro, onChange, me, team }) {
   const [msg, setMsg] = useState(null);
   const [filter, setFilter] = useState("all");
   const [open, setOpen] = useState(null);
+  const { pending, act } = useAction(setMsg);
   const [notes, setNotes] = useState({});
 
   useEffect(() => {
@@ -25,20 +28,24 @@ export default function QuotesAdmin({ ro, onChange, me, team }) {
 
   const refresh = () => { setTick(t => t + 1); if (onChange) onChange(); };
 
-  async function setStatus(r, status) {
+  const setStatus = (r, status) => act("st:" + r.id, async () => {
     const { error } = await supabase.from("quote_requests").update({ status }).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not update: " + error.message }); else refresh();
-  }
-  async function saveNote(r) {
+    if (error) return "Could not update: " + error.message;
+    refresh();
+  }, "Status of " + r.reference + " set to " + status + ".");
+  const saveNote = (r) => act("nt:" + r.id, async () => {
     const { error } = await supabase.from("quote_requests").update({ internal_note: (notes[r.id] ?? r.internal_note ?? "").trim() || null }).eq("id", r.id);
-    setMsg(error ? { ok: false, text: "Could not save the note: " + error.message } : { ok: true, text: "Note saved." });
-    if (!error) refresh();
-  }
-  async function remove(r) {
+    if (error) return "Could not save the note: " + error.message;
+    refresh();
+  }, "Note saved on " + r.reference + ".");
+  const remove = (r) => {
     if (!window.confirm("Delete request " + r.reference + " for good?")) return;
-    const { error } = await supabase.from("quote_requests").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); refresh(); }
-  }
+    return act("rm:" + r.id, async () => {
+      const { error } = await supabase.from("quote_requests").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      refresh();
+    }, "Deleted " + r.reference + ".");
+  };
 
   const shown = (rows || []).filter(r => filter === "all" || r.status === filter);
   const count = s => (rows || []).filter(r => r.status === s).length;
@@ -52,7 +59,7 @@ export default function QuotesAdmin({ ro, onChange, me, team }) {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ fontSize: 22 }}>Quote requests</h2>
-        <button style={S.btnGhost} disabled={ro || !shown.length} title={ro ? "View-only accounts cannot export" : undefined} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
+        <button style={S.btnGhost} disabled={!shown.length} onClick={exportCsv}>Download as spreadsheet (CSV)</button>
       </div>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>A request appears here when a visitor presses the WhatsApp or email button on the quote form. Reply to them from your own WhatsApp or email, then mark the status.</p>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
@@ -76,7 +83,7 @@ export default function QuotesAdmin({ ro, onChange, me, team }) {
                 <button style={S.small} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? "Hide" : "Details"}</button>
               </div>
               {isOpen && (
-                <fieldset disabled={!!ro} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+                <fieldset disabled={!!ro || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eee", fontSize: 14, lineHeight: 1.7 }}>
                   <p><strong>Phone:</strong> {c.phone ? <a href={"tel:" + c.phone}>{c.phone}</a> : "-"}{c.email ? <span> &nbsp; <strong>Email:</strong> <a href={"mailto:" + c.email}>{c.email}</a></span> : null}</p>
                   {c.location && <p><strong>Location:</strong> {c.location}</p>}
@@ -84,13 +91,14 @@ export default function QuotesAdmin({ ro, onChange, me, team }) {
                   <ul style={{ margin: "4px 0 8px 20px" }}>{(r.items || []).map((i, k) => <li key={k}>{itemLine(i)}</li>)}</ul>
                   {r.note && <p><strong>Project notes:</strong> {r.note}</p>}
                   <CaseMeta r={r} table="quote_requests" me={me} team={team} onChange={refresh} onError={t => setMsg({ ok: false, text: t })} />
+                  <ForwardCase table="quote_requests" id={r.id} refText={r.reference} />
                   <label style={S.label} htmlFor={"st-" + r.id}>Status</label>
                   <select id={"st-" + r.id} style={{ ...S.input, maxWidth: 220 }} value={r.status} onChange={e => setStatus(r, e.target.value)}>{STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                   <label style={S.label} htmlFor={"nt-" + r.id}>Internal note (visitors never see this)</label>
                   <textarea id={"nt-" + r.id} rows={2} style={S.input} value={notes[r.id] ?? r.internal_note ?? ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
                   <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                    <button style={S.small} onClick={() => saveNote(r)}>Save note</button>
-                    {me && me.role === "admin" && <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>Delete request</button>}
+                    <button style={S.small} onClick={() => saveNote(r)}>{pending === "nt:" + r.id ? "Saving..." : "Save note"}</button>
+                    {me && me.role === "admin" && <button style={{ ...S.small, color: "#a12b1f" }} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Deleting..." : "Delete request"}</button>}
                   </div>
                 </div>
                 </fieldset>

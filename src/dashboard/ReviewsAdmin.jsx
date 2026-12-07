@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { when } from "./csv.js";
 import { S, msgStyle } from "./ui.js";
+import { useAction } from "./useAction.js";
+import ExportButton from "./ExportButton.jsx";
 
 export default function ReviewsAdmin() {
   const [rows, setRows] = useState(null);
@@ -9,6 +11,7 @@ export default function ReviewsAdmin() {
   const [msg, setMsg] = useState(null);
   const [edit, setEdit] = useState({});
   const reload = () => setTick(t => t + 1);
+  const { pending, act } = useAction(setMsg);
 
   useEffect(() => {
     let off = false;
@@ -19,22 +22,29 @@ export default function ReviewsAdmin() {
 
   const val = (r, k) => (edit[r.id] && edit[r.id][k] != null ? edit[r.id][k] : r[k] || "");
   const setField = (r, k, v) => setEdit(e => ({ ...e, [r.id]: { ...(e[r.id] || {}), [k]: v } }));
-  async function save(r, published) {
+  const save = (r, published) => {
     const patch = { display_name: val(r, "display_name").trim(), body: val(r, "body").trim(), product: val(r, "product").trim() || null, place: val(r, "place").trim() || null, published };
     if (!patch.display_name || patch.body.length < 5) { setMsg({ ok: false, text: "A review needs a name and some text." }); return; }
-    const { error } = await supabase.from("reviews").update(patch).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not save: " + error.message }); else { setMsg({ ok: true, text: published ? "Saved and shown on the Reviews page." : "Saved (not shown on the website)." }); setEdit(e => ({ ...e, [r.id]: {} })); reload(); }
-  }
-  async function remove(r) {
+    return act("sv:" + r.id, async () => {
+      const { error } = await supabase.from("reviews").update(patch).eq("id", r.id);
+      if (error) return "Could not save: " + error.message;
+      setEdit(e => ({ ...e, [r.id]: {} })); reload();
+    }, published ? "Saved. " + patch.display_name + "'s review is shown on the Reviews page." : "Saved (not shown on the website).");
+  };
+  const remove = (r) => {
     if (!window.confirm("Delete this review for good?")) return;
-    const { error } = await supabase.from("reviews").delete().eq("id", r.id);
-    if (error) setMsg({ ok: false, text: "Could not delete: " + error.message }); else { setMsg({ ok: true, text: "Deleted." }); reload(); }
-  }
+    return act("rm:" + r.id, async () => {
+      const { error } = await supabase.from("reviews").delete().eq("id", r.id);
+      if (error) return "Could not delete: " + error.message;
+      reload();
+    }, "Deleted.");
+  };
 
   return (
     <div>
       <h2 style={{ fontSize: 22, marginBottom: 6 }}>Reviews</h2>
       <p style={{ fontSize: 13, color: "#777", marginBottom: 16, lineHeight: 1.6 }}>Only reviews you publish here appear on the website. Create one from the Feedback tab (4 or 5 stars, where the customer agreed to be shown), check the wording, then publish. Use first names only.</p>
+      <div style={{ marginBottom: 14 }}><ExportButton name="reviews" rows={rows} columns={[[r => when(r.created_at), "Received"], ["display_name", "Name"], ["rating", "Stars"], ["product", "Product"], ["place", "Place"], ["body", "Review"], [r => r.published ? "Shown" : "Draft", "On website"]]} /></div>
       {msg && <div role="alert" style={msgStyle(msg.ok)}>{msg.text}</div>}
       {rows === null && !msg && <p style={{ color: "#777" }}>Loading...</p>}
       {rows && rows.length === 0 && <div style={S.card}><p style={{ fontSize: 15, color: "#555" }}>No reviews yet.</p></div>}
@@ -52,9 +62,9 @@ export default function ReviewsAdmin() {
           <label style={S.label}>Review text</label>
           <textarea aria-label="Review text" style={{ ...S.input, minHeight: 80 }} value={val(r, "body")} onChange={e => setField(r, "body", e.target.value)} />
           <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-            <button style={S.btn} onClick={() => save(r, true)}>{r.published ? "Save changes" : "Publish"}</button>
-            {r.published && <button style={S.btnGhost} onClick={() => save(r, false)}>Hide from website</button>}
-            <button style={S.btnGhost} onClick={() => remove(r)}>Delete</button>
+            <button style={S.btn} disabled={!!pending} onClick={() => save(r, true)}>{pending === "sv:" + r.id ? "Saving..." : r.published ? "Save changes" : "Publish"}</button>
+            {r.published && <button style={S.btnGhost} disabled={!!pending} onClick={() => save(r, false)}>Hide from website</button>}
+            <button style={S.btnGhost} disabled={!!pending} onClick={() => remove(r)}>{pending === "rm:" + r.id ? "Deleting..." : "Delete"}</button>
           </div>
         </div>
       ))}
