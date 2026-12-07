@@ -32,19 +32,69 @@ export function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// Magic-wand selection: grows from the clicked point over pixels that look like the wall.
-// Lightness counts for less than colour, so a wall that is brighter near the window is still one wall.
+// Small box blur of one channel (radius r, edges clamped). Used to calm down paint texture and camera noise before judging colours.
+function blurChannel(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h), k = 2 * r + 1;
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += src[y * w + Math.max(0, Math.min(w - 1, x))]; for (let x = 0; x < w; x++) { tmp[y * w + x] = s / k; s += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[Math.max(0, Math.min(h - 1, y)) * w + x]; for (let y = 0; y < h; y++) { out[y * w + x] = s / k; s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]; } }
+  return out;
+}
+
+// Fills small holes (a switch, a nail, a speck of dust) and removes tiny stray islands, so the selection is one clean wall.
+// Holes bigger than maxHole stay open: those are real things like windows, pictures and doors.
+export function tidyMask(mask, w, h, maxHole) {
+  const out = Uint8Array.from(mask);
+  const seen = new Uint8Array(w * h), stack = new Int32Array(w * h);
+  const region = (start, want) => {
+    const cells = []; let sp = 0; stack[sp++] = start; seen[start] = 1;
+    let touchesEdge = false;
+    while (sp) {
+      const i = stack[--sp]; cells.push(i);
+      const x = i % w, y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touchesEdge = true;
+      if (x > 0 && !seen[i - 1] && out[i - 1] === want) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+      if (x < w - 1 && !seen[i + 1] && out[i + 1] === want) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && !seen[i - w] && out[i - w] === want) { seen[i - w] = 1; stack[sp++] = i - w; }
+      if (y < h - 1 && !seen[i + w] && out[i + w] === want) { seen[i + w] = 1; stack[sp++] = i + w; }
+    }
+    return { cells, touchesEdge };
+  };
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || out[i]) continue;
+    const { cells, touchesEdge } = region(i, 0);
+    if (!touchesEdge && cells.length <= maxHole) for (const c of cells) out[c] = 1;
+  }
+  return out;
+}
+
+// Wall selection: grows from the clicked point over pixels that look like the wall.
+// Three guards keep it on the wall: (1) the colour must stay close to the clicked colour (lightness counts for less than colour, so a wall that is
+// brighter near the window is still one wall); (2) it stops at sharp edges, such as where the wall meets the ceiling, a door frame or a window;
+// (3) the picture is lightly blurred first, so paint texture and camera noise do not leave holes.
 export function floodMask(img, sx, sy, tolerance) {
   const { data, width: w, height: h } = img;
   sx = Math.max(0, Math.min(w - 1, Math.round(sx))); sy = Math.max(0, Math.min(h - 1, Math.round(sy)));
-  const lab = new Float32Array(w * h * 3);
-  for (let i = 0; i < w * h; i++) { const l = rgbToLab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); lab[i * 3] = l[0]; lab[i * 3 + 1] = l[1]; lab[i * 3 + 2] = l[2]; }
+  const L0 = new Float32Array(w * h), A0 = new Float32Array(w * h), B0 = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) { const l = rgbToLab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); L0[i] = l[0]; A0[i] = l[1]; B0[i] = l[2]; }
+  const r = Math.max(1, Math.round(Math.max(w, h) / 450));
+  const L = blurChannel(L0, w, h, r), A = blurChannel(A0, w, h, r), B = blurChannel(B0, w, h, r);
+  // edge strength: how fast lightness and colour change over a few pixels
+  const g = 2 * r + 1;
+  const edge = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, xa = Math.max(0, x - g), xb = Math.min(w - 1, x + g), ya = Math.max(0, y - g), yb = Math.min(h - 1, y + g);
+    const dxL = (L[y * w + xb] - L[y * w + xa]) / (xb - xa || 1), dyL = (L[yb * w + x] - L[ya * w + x]) / (yb - ya || 1);
+    const dxA = (A[y * w + xb] - A[y * w + xa]) / (xb - xa || 1), dyA = (A[yb * w + x] - A[ya * w + x]) / (yb - ya || 1);
+    const dxB = (B[y * w + xb] - B[y * w + xa]) / (xb - xa || 1), dyB = (B[yb * w + x] - B[ya * w + x]) / (yb - ya || 1);
+    edge[i] = Math.sqrt(0.6 * (dxL * dxL + dyL * dyL) + dxA * dxA + dyA * dyA + dxB * dxB + dyB * dyB);
+  }
   // seed colour = average of a small patch, so one noisy pixel does not decide
   let sL = 0, sa = 0, sb = 0, n = 0;
-  for (let y = Math.max(0, sy - 2); y <= Math.min(h - 1, sy + 2); y++) for (let x = Math.max(0, sx - 2); x <= Math.min(w - 1, sx + 2); x++) { const i = y * w + x; sL += lab[i * 3]; sa += lab[i * 3 + 1]; sb += lab[i * 3 + 2]; n++; }
+  for (let y = Math.max(0, sy - 2); y <= Math.min(h - 1, sy + 2); y++) for (let x = Math.max(0, sx - 2); x <= Math.min(w - 1, sx + 2); x++) { const i = y * w + x; sL += L[i]; sa += A[i]; sb += B[i]; n++; }
   sL /= n; sa /= n; sb /= n;
   const t2 = tolerance * tolerance;
-  const ok = i => { const dL = (lab[i * 3] - sL) * 0.45, da = lab[i * 3 + 1] - sa, db = lab[i * 3 + 2] - sb; return dL * dL + da * da + db * db <= t2; };
+  const edgeLimit = 0.8 + tolerance * 0.04;
+  const ok = i => { const dL = (L[i] - sL) * 0.55, da = A[i] - sa, db = B[i] - sb; return dL * dL + da * da + db * db <= t2 && edge[i] <= edgeLimit; };
   const mask = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   let sp = 0;
@@ -57,7 +107,16 @@ export function floodMask(img, sx, sy, tolerance) {
     if (y > 0 && !mask[i - w] && ok(i - w)) { mask[i - w] = 1; stack[sp++] = i - w; }
     if (y < h - 1 && !mask[i + w] && ok(i + w)) { mask[i + w] = 1; stack[sp++] = i + w; }
   }
-  return mask;
+  // the edge band itself belongs to the wall up to the edge, so grow one step into it, then tidy
+  const grown = Uint8Array.from(mask);
+  for (let i = 0; i < w * h; i++) if (!mask[i]) {
+    const x = i % w, y = (i - x) / w;
+    if ((x > 0 && mask[i - 1]) || (x < w - 1 && mask[i + 1]) || (y > 0 && mask[i - w]) || (y < h - 1 && mask[i + w])) {
+      const dL = (L[i] - sL) * 0.55, da = A[i] - sa, db = B[i] - sb;
+      if (dL * dL + da * da + db * db <= t2) grown[i] = 1;
+    }
+  }
+  return tidyMask(grown, w, h, Math.round(w * h * 0.0012));
 }
 
 export function mergeMask(a, b) { const out = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i] | b[i]; return out; }
@@ -79,25 +138,34 @@ function feather(mask, w, h, r) {
   return out;
 }
 
-// Paints the chosen colour onto the masked area but keeps the light and shadow of the photo,
-// so the wall still looks like a wall: darker in the corners, brighter by the window.
+// Paints the chosen colour onto the masked area but keeps the light and shadow of the photo.
+// Each pixel's brightness is compared with the wall's typical brightness (the median), and the same ratio is applied to the new colour in linear light,
+// the way real light behaves: a shadow is the same fraction darker on any colour, and paint texture and roller marks stay visible.
+// (Adding a lightness difference instead made dark colours look flat or crushed, and light colours look washed out.)
 export function recolour(img, mask, rgb, opts = {}) {
   const { width: w, height: h, data } = img;
   const out = new Uint8ClampedArray(data);
-  const [tL, ta, tb] = rgbToLab(rgb[0], rgb[1], rgb[2]);
-  let sum = 0, n = 0;
-  for (let i = 0; i < w * h; i++) if (mask[i]) { sum += rgbToLab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])[0]; n++; }
-  if (!n) return out;
-  const mean = sum / n;
+  const lum = i => 0.2126729 * srgb(data[i * 4]) + 0.7151522 * srgb(data[i * 4 + 1]) + 0.072175 * srgb(data[i * 4 + 2]);
+  const vals = [];
+  for (let i = 0; i < w * h; i++) if (mask[i]) vals.push(lum(i));
+  if (!vals.length) return out;
+  vals.sort((a, b) => a - b);
+  const median = Math.max(0.01, vals[Math.floor(vals.length / 2)]);
   const keep = opts.shading === undefined ? 1 : opts.shading;
   const alpha = feather(mask, w, h, opts.feather === undefined ? 2 : opts.feather);
+  const T = [srgb(rgb[0]), srgb(rgb[1]), srgb(rgb[2])];
   for (let i = 0; i < w * h; i++) {
     const a = alpha[i];
     if (a <= 0.003) continue;
-    const L = rgbToLab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])[0];
-    const nl = Math.max(0, Math.min(100, tL + (L - mean) * keep));
-    const c = labToRgb(nl, ta, tb);
-    for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.round(c[k] * a + data[i * 4 + k] * (1 - a));
+    // ratio of this pixel's light to the wall's typical light; softened a little so very bright glare or deep shadow does not blow out
+    let ratio = lum(i) / median;
+    ratio = Math.pow(Math.max(0.02, ratio), keep);
+    ratio = ratio > 1 ? 1 + (ratio - 1) * 0.85 : ratio;
+    for (let k = 0; k < 3; k++) {
+      // light colours cannot get brighter than white, so let the highlight lift them a little less
+      const v = Math.min(1, T[k] * ratio);
+      out[i * 4 + k] = Math.round(unsrgb(v) * a + data[i * 4 + k] * (1 - a));
+    }
   }
   return out;
 }
