@@ -153,6 +153,23 @@ export const PRODUCT_IMAGES = {
     "bySize": {},
     "gallery": []
   },
+  "chalkboard-paint": {
+    "main": "/products/chalkboard-paint.png",
+    "bySize": {
+      "1L": "/products/chalkboard-paint--1L.png"
+    },
+    "gallery": []
+  },
+  "pro-clean-bleach": {
+    "main": "/products/pro-clean-bleach.png",
+    "bySize": {},
+    "gallery": []
+  },
+  "pro-clean-liquid-soap": {
+    "main": "/products/pro-clean-liquid-soap.png",
+    "bySize": {},
+    "gallery": []
+  },
   "gloss-emulsion": {
     "main": "/products/gloss-emulsion.png",
     "bySize": {
