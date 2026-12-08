@@ -2176,8 +2176,8 @@ export const PRODUCTS = [
     "name": "Multi Surface Industrial Cleaner",
     "category": "thinners",
     "subcategories": [],
-    "desc": "A water based, ready to use, highly effective biodegradable multi surface cleaner.",
-    "longDesc": "A water based, ready to use, highly effective biodegradable multi surface cleaner. It is formulated to lift and remove soils, stains and grime on hard floors, and leaves your space and home clean, safe with a calming freshness.",
+    "desc": "A water based, ready to use, highly effective and biodegradable multi surface cleaner.",
+    "longDesc": "A water based, ready to use industrial cleaner that is highly effective and biodegradable on multiple surfaces. It is formulated to lift and remove tough soils, stains and grime from hard floors, leaving spaces thoroughly cleaned and safe, with a subtle, calming freshness. Apply with a mop, sponge or spray bottle. For effective disinfection, allow a contact time of 6-10 minutes, then remove the product and any dislodged soil by wiping or mopping, followed by a thorough rinse. Make sure the surface is completely dry before returning it to use.",
     "mixing": null,
     "application": "Mop, sponge or spray bottle",
     "coverage": "",
@@ -2197,6 +2197,85 @@ export const PRODUCTS = [
     "catalogue": {
       "pdfPage": 81
     }
+  },
+  {
+    "id": "chalkboard-paint",
+    "name": "Chalkboard Paint",
+    "category": "decorative",
+    "subcategories": [
+      "interior"
+    ],
+    "desc": "An acrylic water based paint for classroom and cement based teaching boards. Hard wearing, dead matt and easy to clean.",
+    "longDesc": "An acrylic water based paint formulated for classroom and cement based teaching boards, and for creating a writeable, erasable surface on walls, doors and furniture. It is hard wearing, dead matt and easy to clean, and dries with low odour and low VOC. Make sure the surface is dry and free of dust and grease. Rough surfaces need smoothing with Peacock Skimmex, sanding with 120 grit abrasive and wiping down with a damp cloth to remove residual dust. Thin the paint and apply the first coat with a low nap roller to stabilise the surface. Leave it to dry for 30 minutes, then apply a second coat. Density 1.35-1.4 kg/l. Wear personal protective equipment when using the product.",
+    "mixing": null,
+    "application": "Low nap roller",
+    "coverage": "1L/4-5 Sqm",
+    "dryTime": "30 Minutes touch dry. 45-60 Minutes recoatable",
+    "packSizes": [
+      "1L",
+      "4L"
+    ],
+    "kit": false,
+    "colourSystems": [],
+    "sizes": [
+      {
+        "size": "1L",
+        "coverage": "1L/4-5 Sqm"
+      },
+      {
+        "size": "4L",
+        "coverage": "1L/4-5 Sqm"
+      }
+    ],
+    "img": null
+  },
+  {
+    "id": "pro-clean-bleach",
+    "name": "Pro Clean Bleach",
+    "category": "thinners",
+    "subcategories": [],
+    "desc": "A 3.5% available chlorine bleach for powerful whitening and cleaning.",
+    "longDesc": "Pro Clean Bleach contains 3.5% available chlorine for powerful whitening and cleaning. Use it to whiten and freshen and to clean household and workplace surfaces. Do not mix with acids or ammonia. Keep out of reach of children.",
+    "mixing": null,
+    "application": "Follow the label",
+    "coverage": "",
+    "dryTime": "",
+    "packSizes": [
+      "5L"
+    ],
+    "kit": false,
+    "colourSystems": [],
+    "sizes": [
+      {
+        "size": "5L",
+        "coverage": ""
+      }
+    ],
+    "img": null
+  },
+  {
+    "id": "pro-clean-liquid-soap",
+    "name": "Pro Clean Multipurpose Liquid Soap",
+    "category": "thinners",
+    "subcategories": [],
+    "desc": "A multipurpose liquid soap that cleans, degreases and freshens.",
+    "longDesc": "Pro Clean Multipurpose Liquid Soap cuts grease, removes dirt and cleans a wide range of surfaces, leaving a fresh fragrance behind. A practical everyday soap for homes, shops and workplaces.",
+    "mixing": null,
+    "application": "Follow the label",
+    "coverage": "",
+    "dryTime": "",
+    "packSizes": [
+      "5L"
+    ],
+    "kit": false,
+    "colourSystems": [],
+    "sizes": [
+      {
+        "size": "5L",
+        "coverage": ""
+      }
+    ],
+    "img": null
   }
 ];
 

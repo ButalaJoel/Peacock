@@ -8,6 +8,32 @@ export const UPDATE_CATEGORIES = ["Product news", "Colour tips", "Company", "New
 
 export const UPDATES = [
   {
+    id: "chalkboard-paint", cat: "Product news", date: "2026-12-08",
+    title: "New: Peacock Chalkboard Paint",
+    summary: "Turn a wall, door or classroom board into a writeable, erasable surface.",
+    body: [
+      "Peacock Chalkboard Paint is an acrylic, water based paint made for classroom and cement based teaching boards. It also works on walls, doors and furniture, so a kitchen wall, a kids' room or a shop menu can become a board you write on with chalk and wipe clean.",
+      "It is hard wearing, dead matt and easy to clean, with low odour and low VOC. It comes in black, in 1L and 4L tubs, and covers about 4-5 sqm per litre.",
+      "To apply: make sure the surface is dry and free of dust and grease. Smooth rough surfaces with Peacock Skimmex, sand with 120 grit and wipe down with a damp cloth. Thin the paint and roll on a first coat with a low nap roller, leave it for 30 minutes, then apply the second coat. It is touch dry in 30 minutes and recoatable in 45-60 minutes.",
+    ],
+    image: "/news/chalkboard-paint-cover.jpg", imageAlt: "Peacock Chalkboard Paint in 4L and 1L tubs",
+    cta: "See the paint", page: "decorative-paints", tone: "#c0512f",
+  },
+  {
+    id: "pro-clean-range", cat: "Product news", date: "2026-12-08",
+    title: "Meet Pro Clean: bleach, liquid soap and multi surface cleaner",
+    summary: "Three 5 litre cleaners from Peacock for homes, shops and workplaces.",
+    body: [
+      "Pro Clean is a new range of cleaning products from Peacock Paints, so the same name that paints your walls can help keep them and everything around them clean.",
+      "Pro Clean Bleach contains 3.5% available chlorine for powerful whitening and cleaning. Never mix it with acids or ammonia, and keep it out of reach of children.",
+      "Pro Clean Multipurpose Liquid Soap cuts grease, removes dirt and cleans a wide range of surfaces, leaving a fresh fragrance.",
+      "Pro Clean Multi Surface Industrial Cleaner is a water based, ready to use and biodegradable cleaner that lifts tough soils, stains and grime from hard floors. Apply with a mop, sponge or spray bottle, allow 6-10 minutes of contact time, then wipe or mop up and rinse well. Let the surface dry completely before use.",
+      "All three come in 5 litre containers. Add them to your quote list like any other Peacock product.",
+    ],
+    image: "/news/pro-clean-cover.jpg", imageAlt: "Pro Clean multi surface cleaner, bleach and liquid soap in 5 litre containers",
+    cta: "See the cleaners", page: "thinners-solvents", tone: "#1a8a7a",
+  },
+  {
     id: "made-in-uganda", cat: "Company", date: "2026-11-02",
     title: "Made in Uganda since 1988",
     summary: "Peacock Paints is produced in our own factory in Kampala.",
