@@ -92,9 +92,15 @@ export function floodMask(img, sx, sy, tolerance) {
   let sL = 0, sa = 0, sb = 0, n = 0;
   for (let y = Math.max(0, sy - 2); y <= Math.min(h - 1, sy + 2); y++) for (let x = Math.max(0, sx - 2); x <= Math.min(w - 1, sx + 2); x++) { const i = y * w + x; sL += L[i]; sa += A[i]; sb += B[i]; n++; }
   sL /= n; sa /= n; sb /= n;
-  const t2 = tolerance * tolerance;
-  const edgeLimit = 0.8 + tolerance * 0.04;
-  const ok = i => { const dL = (L[i] - sL) * 0.55, da = A[i] - sa, db = B[i] - sb; return dL * dL + da * da + db * db <= t2 && edge[i] <= edgeLimit; };
+  // Walls are rarely one flat colour: they get lighter near a window and darker in a corner. So a pixel is judged two ways:
+  // against its already-accepted neighbour (a gentle change is the same wall, a jump is an object or another surface), and against the clicked colour
+  // with a loose limit (so the selection cannot slowly drift from a wall onto a sofa or a floor).
+  const stepLimit = 0.6 + tolerance * 0.09;
+  const edgeLimit = 0.5 + tolerance * 0.035;
+  const t2 = tolerance * tolerance * 1.96;
+  const far = i => { const dL = (L[i] - sL) * 0.4, da = A[i] - sa, db = B[i] - sb; return dL * dL + da * da + db * db <= t2; };
+  const near = (i, j) => { const dL = (L[i] - L[j]) * 0.8, da = A[i] - A[j], db = B[i] - B[j]; return dL * dL + da * da + db * db <= stepLimit * stepLimit; };
+  const ok = (i, j) => edge[i] <= edgeLimit && near(i, j) && far(i);
   const mask = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   let sp = 0;
@@ -102,18 +108,17 @@ export function floodMask(img, sx, sy, tolerance) {
   mask[start] = 1; stack[sp++] = start;
   while (sp) {
     const i = stack[--sp], x = i % w, y = (i - x) / w;
-    if (x > 0 && !mask[i - 1] && ok(i - 1)) { mask[i - 1] = 1; stack[sp++] = i - 1; }
-    if (x < w - 1 && !mask[i + 1] && ok(i + 1)) { mask[i + 1] = 1; stack[sp++] = i + 1; }
-    if (y > 0 && !mask[i - w] && ok(i - w)) { mask[i - w] = 1; stack[sp++] = i - w; }
-    if (y < h - 1 && !mask[i + w] && ok(i + w)) { mask[i + w] = 1; stack[sp++] = i + w; }
+    if (x > 0 && !mask[i - 1] && ok(i - 1, i)) { mask[i - 1] = 1; stack[sp++] = i - 1; }
+    if (x < w - 1 && !mask[i + 1] && ok(i + 1, i)) { mask[i + 1] = 1; stack[sp++] = i + 1; }
+    if (y > 0 && !mask[i - w] && ok(i - w, i)) { mask[i - w] = 1; stack[sp++] = i - w; }
+    if (y < h - 1 && !mask[i + w] && ok(i + w, i)) { mask[i + w] = 1; stack[sp++] = i + w; }
   }
   // the edge band itself belongs to the wall up to the edge, so grow one step into it, then tidy
   const grown = Uint8Array.from(mask);
   for (let i = 0; i < w * h; i++) if (!mask[i]) {
     const x = i % w, y = (i - x) / w;
     if ((x > 0 && mask[i - 1]) || (x < w - 1 && mask[i + 1]) || (y > 0 && mask[i - w]) || (y < h - 1 && mask[i + w])) {
-      const dL = (L[i] - sL) * 0.55, da = A[i] - sa, db = B[i] - sb;
-      if (dL * dL + da * da + db * db <= t2) grown[i] = 1;
+      if (far(i) && edge[i] <= edgeLimit * 2) grown[i] = 1;
     }
   }
   return tidyMask(grown, w, h, Math.round(w * h * 0.0012));
