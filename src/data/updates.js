@@ -10,11 +10,10 @@ export const UPDATES = [
   {
     id: "christmas-2026", cat: "Company", date: "2026-12-08",
     title: "Merry Christmas from all of us at Peacock Paints",
-    summary: "Thank you for being part of our year.",
+    summary: "Thank you for choosing us, again and again.",
     body: [
-      "As the year comes to a close, everyone at Peacock Paints wants to say thank you. Every project you trusted us with, from a single room to a whole school or warehouse, and every kind word along the way, has been part of our story this year. We are proud to have you with us.",
-      "We wish you and your family a joyful Christmas, time with the people you love, and a bright, colourful and prosperous new year.",
-      "Merry Christmas from the Peacock Paints family.",
+      "To every customer who has chosen Peacock Paints, thank you. You came back project after project, season after season, and every time you did, you gave us a reason to keep doing our best. Choosing us again and again is the greatest compliment we could ask for, and we do not take it for granted.",
+      "From all of us at Peacock Paints, we wish you and your family a merry Christmas and a happy new year.",
     ],
     image: "/news/christmas-2026.jpg", imageAlt: "A Christmas tree surrounded by paint tins wrapped with red ribbons",
     tone: "#5C2D6D",
@@ -24,8 +23,8 @@ export const UPDATES = [
     title: "A note on our recent price changes",
     summary: "Why some of our prices have changed, and how we are working to keep you supplied.",
     body: [
-      "Over recent months some of our prices have changed, and we are sorry for the inconvenience this has caused you and your customers. We want you to hear the reason from us.",
-      "The dollar has strengthened against the shilling, which raises the cost of the imported raw materials our paints depend on. At the same time, the conflict affecting global shipping has made those materials slower and more difficult to bring in.",
+      "Recently some of our prices have changed, and we are sorry for the inconvenience this has caused you and your customers. We want you to hear the reason from us.",
+      "The dollar has strengthened against the shilling, which raises the cost of the imported raw materials our paints depend on. The conflict affecting global shipping has made those materials slower and more difficult to bring in, and higher fuel prices have pushed up the cost of transport.",
       "We have worked to keep this as small as we responsibly can, and our quality stays exactly where you expect it. We will keep working with our suppliers to secure steady stock, and our sales team is always ready to help you plan your quantities and get the best value for your project.",
       "Thank you for your understanding and for your continued trust in Peacock Paints.",
     ],
