@@ -59,6 +59,14 @@ export default function ProjectsPage() {
                     <div>
                       {(p.body || []).map((t, i) => <p key={i} style={{ fontSize: 14, color: "#555", lineHeight: 1.7, marginTop: 10 }}>{t}</p>)}
                       {p.client && <p style={{ fontSize: 13, color: "#888", marginTop: 10 }}>Client: {p.client}</p>}
+                      {p.video && p.video.src && (
+                        <figure style={{ margin: "14px 0 0" }}>
+                          <video controls playsInline preload="none" poster={p.video.poster} aria-label={p.video.caption || p.name} style={{ width: "100%", maxHeight: 460, background: "#111", borderRadius: 10, display: "block" }}>
+                            <source src={p.video.src} type="video/mp4" />
+                          </video>
+                          {p.video.caption && <figcaption style={{ fontSize: 12.5, color: "#888", marginTop: 6 }}>{p.video.caption}</figcaption>}
+                        </figure>
+                      )}
                       {gallery.length > 0 && (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: 8, marginTop: 14 }}>
                           {gallery.map((g, i) => (
