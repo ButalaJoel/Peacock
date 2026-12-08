@@ -57,4 +57,26 @@ export const PROJECTS = [
     products: ["epoxy-self-levelling", "floxy-multipurpose-sealer"],
     client: "Darling Ltd",
   },
+  {
+    id: "st-augustine-church",
+    name: "St. Augustine Church",
+    location: "Seeta, Mukono, Uganda", type: "Public & institutional", year: "2025",
+    summary: "A church painting project in Seeta, Mukono, using Peacock Paints textured, gloss and weather-resistant systems to refresh the interior and exterior of a place of worship.",
+    body: [
+      "Peacock Paints supplied coating solutions for St. Augustine Church in Seeta, Mukono, helping give the building a clean, durable and welcoming finish.",
+      "The project combined Mastic Textured Paint, Super Gloss and WeatherShield for the walls, columns, arches and trims, giving the church both character and protection against Uganda's sun and rain.",
+      "It shows how the right paint system can care for a place of worship, keeping its architecture looking dignified while standing up to years of use.",
+    ],
+    image: "/projects/st-augustine-cover.jpg", imageAlt: "Arched walkway of St. Augustine Church, Seeta, freshly painted",
+    gallery: [
+      { src: "/projects/st-augustine-1.jpg", alt: "Church nave with painted columns leading to the altar" },
+      { src: "/projects/st-augustine-2.jpg", alt: "Painted corridor beside the brick walls of the church" },
+      { src: "/projects/st-augustine-3.jpg", alt: "Marbled finish on a church column" },
+      { src: "/projects/st-augustine-4.jpg", alt: "Stack of Peacock Paints buckets used on the project" },
+      { src: "/projects/st-augustine-5.jpg", alt: "Painted ceiling over the church corridor" },
+      { src: "/projects/st-augustine-6.jpg", alt: "View of the nave from the balcony" },
+    ],
+    products: ["mastic-textured-paint", "super-gloss", "weathershield-plus"],
+    client: "St. Augustine Church",
+  },
 ];
