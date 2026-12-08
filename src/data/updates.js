@@ -8,6 +8,78 @@ export const UPDATE_CATEGORIES = ["Product news", "Colour tips", "Company", "New
 
 export const UPDATES = [
   {
+    id: "christmas-2026", cat: "Company", date: "2026-12-08",
+    title: "Merry Christmas from all of us at Peacock Paints",
+    summary: "Thank you for being part of our year.",
+    body: [
+      "As the year comes to a close, everyone at Peacock Paints wants to say thank you. Every project you trusted us with, from a single room to a whole school or warehouse, and every kind word along the way, has been part of our story this year. We are proud to have you with us.",
+      "We wish you and your family a joyful Christmas, time with the people you love, and a bright, colourful and prosperous new year.",
+      "Merry Christmas from the Peacock Paints family.",
+    ],
+    image: "/news/christmas-2026.jpg", imageAlt: "A Christmas tree surrounded by paint tins wrapped with red ribbons",
+    tone: "#5C2D6D",
+  },
+  {
+    id: "prices-update", cat: "Company", date: "2026-12-07",
+    title: "A note on our recent price changes",
+    summary: "Why some of our prices have changed, and how we are working to keep you supplied.",
+    body: [
+      "Over recent months some of our prices have changed, and we are sorry for the inconvenience this has caused you and your customers. We want you to hear the reason from us.",
+      "The dollar has strengthened against the shilling, which raises the cost of the imported raw materials our paints depend on. At the same time, the conflict affecting global shipping has made those materials slower and more difficult to bring in.",
+      "We have worked to keep this as small as we responsibly can, and our quality stays exactly where you expect it. We will keep working with our suppliers to secure steady stock, and our sales team is always ready to help you plan your quantities and get the best value for your project.",
+      "Thank you for your understanding and for your continued trust in Peacock Paints.",
+    ],
+    cta: "Talk to our sales team", page: "contact", tone: "#5C2D6D",
+  },
+  {
+    id: "rd-enamel-back", cat: "Product news", date: "2026-12-08",
+    title: "RD Enamel is back: dries in under 15 minutes",
+    summary: "Need a tough enamel for steel that dries fast and stays white? RD Enamel is back in stock.",
+    body: [
+      "Waiting on paint to dry costs you time. RD Enamel is a solvent based enamel that is touch dry in under 15 minutes, so your job moves on quickly and your finish is protected sooner.",
+      "It is non-yellowing, so light colours stay true, and its hard, abrasion-resistant finish stands up to knocks and scuffs on steel. It also suits well-prepared wood, concrete and plastic, indoors and outdoors.",
+      "Apply by brush or spray, mixed 4 litres of paint to 1 litre of Sync Thinner. Available in 4L and 20L, in Peacock, NCS, BS 4800, NOVA and RAL colours.",
+    ],
+    image: "/news/rd-enamel-cover.jpg", imageAlt: "RD Enamel 4 litre tin",
+    cta: "See industrial coatings", page: "industrial-coatings", tone: "#c0512f",
+  },
+  {
+    id: "multipurpose-sealer", cat: "Product news", date: "2026-12-08",
+    title: "Floxy Multipurpose Sealer: our recommended choice",
+    summary: "Concrete, steel, timber or stone left out in the sun? Seal it with Floxy Multipurpose Sealer.",
+    body: [
+      "Surfaces that live outdoors take a beating from the sun. Floxy Multipurpose Sealer is a UV resistant sealer built on a robust binder system, so the surface underneath stays protected.",
+      "One product does the work on well prepared concrete, steel, timber and stonework. Apply by spray or roller; it is touch dry in 30 minutes and covers about 6 sqm per litre.",
+      "For these jobs, Floxy Multipurpose Sealer is the product we recommend. Ask our team and we will help you choose the right pack size.",
+    ],
+    image: "/news/sealer-cover.jpg", imageAlt: "Floxy Multipurpose Sealer",
+    cta: "See industrial coatings", page: "industrial-coatings", tone: "#1a3a5c",
+  },
+  {
+    id: "st-primer", cat: "Product news", date: "2026-12-08",
+    title: "Epoxy peeling or cracking? Start with Floxy ST Primer",
+    summary: "Most epoxy failures begin before the first coat. Prime the surface properly.",
+    body: [
+      "It is a common story: epoxy goes on a concrete floor, and a few months later it lifts, peels or cracks. Very often the epoxy is not the problem. The primer was skipped, or the surface was not properly prepared.",
+      "Floxy ST Primer is the primer to use before epoxy. It is a high solid, solvent free, two component epoxy primer that works on surfaces with little or no preparation. It forms a moisture barrier on damp concrete and gives corrosion protection to steel, so the coat on top has something solid to grip.",
+      "Apply by airless spray, lint free roller or brush. Touch dry in 4 hours, recoatable in 10 to 12 hours. Supplied in 4L.",
+    ],
+    image: "/news/st-primer-cover.jpg", imageAlt: "Floxy ST Primer 4 litre tin",
+    cta: "See industrial coatings", page: "industrial-coatings", tone: "#1a3a5c",
+  },
+  {
+    id: "weathershield-plus-rain-sun", cat: "Product news", date: "2026-12-08",
+    title: "Rain one hour, sun the next? WeatherShield Plus is ready",
+    summary: "This season's weather swings fast. Higher coverage and excellent water repellence keep your exterior walls protected.",
+    body: [
+      "Heavy rain, then hot sun, then rain again. This season's weather has been changing fast, and exterior walls take the strain.",
+      "WeatherShield Plus is our exterior emulsion built for exactly that. Its top features are higher coverage, so one tin goes further, and excellent water repellence, so rain beads off instead of soaking in. It resists heavy rainfall, sunlight, fungi and algae, and has excellent washability and high scrub resistance.",
+      "Apply by roller or brush. Touch dry in 30 to 45 minutes. Available in 1L, 4L and 20L.",
+    ],
+    image: "/news/weathershield-cover.jpg", imageAlt: "WeatherShield Plus tin",
+    cta: "See decorative paints", page: "decorative-paints", tone: "#2d4a3e",
+  },
+  {
     id: "chalkboard-paint", cat: "Product news", date: "2026-12-08",
     title: "New: Peacock Chalkboard Paint",
     summary: "Turn a wall, door or classroom board into a writeable, erasable surface.",
@@ -22,9 +94,9 @@ export const UPDATES = [
   {
     id: "pro-clean-range", cat: "Product news", date: "2026-12-08",
     title: "Meet Pro Clean: bleach, liquid soap and multi surface cleaner",
-    summary: "Three 5 litre cleaners from Peacock for homes, shops and workplaces.",
+    summary: "Our range supports the coatings work, and is made for every day at home, school and the office.",
     body: [
-      "Pro Clean is a new range of cleaning products from Peacock Paints, so the same name that paints your walls can help keep them and everything around them clean.",
+      "Pro Clean is a new range from Peacock Paints. It supports our coatings and paint work, but it is made for the everyday: keeping homes, schools and offices clean.",
       "Pro Clean Bleach contains 3.5% available chlorine for powerful whitening and cleaning. Never mix it with acids or ammonia, and keep it out of reach of children.",
       "Pro Clean Multipurpose Liquid Soap cuts grease, removes dirt and cleans a wide range of surfaces, leaving a fresh fragrance.",
       "Pro Clean Multi Surface Industrial Cleaner is a water based, ready to use and biodegradable cleaner that lifts tough soils, stains and grime from hard floors. Apply with a mop, sponge or spray bottle, allow 6-10 minutes of contact time, then wipe or mop up and rinse well. Let the surface dry completely before use.",

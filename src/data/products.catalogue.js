@@ -1423,7 +1423,7 @@ export const PRODUCTS = [
     },
     "application": "Brush, Spray",
     "coverage": "1L/9-10 Sqm",
-    "dryTime": "30-45 Minutes Touch Dry. 1 Hour Hard Dry",
+    "dryTime": "Under 15 Minutes Touch Dry. 1 Hour Hard Dry",
     "packSizes": [
       "4L",
       "20L"
