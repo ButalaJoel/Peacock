@@ -19,7 +19,7 @@ export default function VisualiserPage() {
   const [dims, setDims] = useState(null);
   const [error, setError] = useState("");
   const [tool, setTool] = useState("wall");
-  const [tol, setTol] = useState(18);
+  const [tol, setTol] = useState(9);
   const [brush, setBrush] = useState(18);
   const [colour, setColour] = useState(null);
   const [search, setSearch] = useState("");
@@ -168,7 +168,7 @@ export default function VisualiserPage() {
               </div>
               <div style={{ display: "flex", gap: 22, flexWrap: "wrap", marginTop: 14, alignItems: "center", fontSize: 13 }}>
                 {tool === "wall" ? (
-                  <label>Match: <input type="range" min="6" max="40" value={tol} onChange={e => setTol(+e.target.value)} style={{ verticalAlign: "middle" }} /> <span style={{ color: "#888" }}>{tol < 14 ? "tight" : tol < 26 ? "medium" : "wide"}</span></label>
+                  <label>Match: <input type="range" min="4" max="30" value={tol} onChange={e => setTol(+e.target.value)} style={{ verticalAlign: "middle" }} /> <span style={{ color: "#888" }}>{tol < 8 ? "tight" : tol < 16 ? "medium" : "wide (may spill)"}</span></label>
                 ) : (
                   <label>Brush size: <input type="range" min="4" max="60" value={brush} onChange={e => setBrush(+e.target.value)} style={{ verticalAlign: "middle" }} /></label>
                 )}
