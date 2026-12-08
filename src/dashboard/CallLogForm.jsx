@@ -6,7 +6,11 @@ import { when } from "./csv.js";
 import { useAction } from "./useAction.js";
 import ExportButton from "./ExportButton.jsx";
 
-const blank = { type: "feedback", name: "", phone: "", invoice_no: "", product: "", message: "", invoice_date: "", quantity: "", batch_no: "", tech_notes: "", place: "", email: "", rating: "" };
+// Peacock has no distributors, so every sale is from the head office unless the customer says otherwise.
+const HEAD_OFFICE = "Peacock Head Office";
+// Invoices read INV/2026/06196: the staff member types only the last number, the rest is added for them.
+const invoiceNo = (year, n) => { const d = String(n).replace(/\D/g, ""); return d ? "INV/" + year + "/" + d.padStart(5, "0") : ""; };
+const blank = { type: "feedback", name: "", phone: "", invoice_no: "", product: "", message: "", invoice_date: "", quantity: "", batch_no: "", tech_notes: "", place: HEAD_OFFICE, email: "", rating: "" };
 const NAMES = [...new Set(PRODUCTS.map(p => p.name))].sort();
 
 // Customer care records what a customer said on an order follow-up call. Only the fields on the invoice are required;
@@ -17,6 +21,7 @@ export default function CallLogForm({ onChange }) {
   const { pending, act } = useAction(setMsg);
   const busy = !!pending;
   const [done, setDone] = useState(null);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [calls, setCalls] = useState(null);
   const [tick, setTick] = useState(0);
   const top = useRef(null);
@@ -38,7 +43,9 @@ export default function CallLogForm({ onChange }) {
   function submit(e) {
     e.preventDefault();
     // The same call sent twice within 15 minutes (a double click, or a second tap when the page looked idle) is not saved again.
-    const sig = [f.type, f.name, f.phone, f.invoice_no, f.message].map(x => String(x).trim().toLowerCase()).join("|");
+    const inv = invoiceNo(year, f.invoice_no);
+    if (year.length !== 4) { setMsg({ ok: false, text: "Type the invoice year with four digits, for example 2026." }); return; }
+    const sig = [f.type, f.name, f.phone, inv, f.message].map(x => String(x).trim().toLowerCase()).join("|");
     if (last.current.sig === sig && Date.now() - last.current.at < 15 * 60 * 1000) {
       setDone({ reference: last.current.ref, complaint: f.type === "complaint", again: true });
       setF(blank);
@@ -48,7 +55,7 @@ export default function CallLogForm({ onChange }) {
     setDone(null);
     return act("call", async () => {
       const { data, error } = await supabase.rpc("log_customer_call", {
-        p_type: f.type, p_name: f.name, p_phone: f.phone, p_invoice_no: f.invoice_no, p_product: f.product, p_message: f.message,
+        p_type: f.type, p_name: f.name, p_phone: f.phone, p_invoice_no: inv, p_product: f.product, p_message: f.message,
         p_invoice_date: f.invoice_date || null, p_quantity: f.quantity || null, p_batch_no: f.batch_no || null, p_tech_notes: f.tech_notes || null,
         p_place: f.place || null, p_email: f.email || null, p_rating: f.rating ? Number(f.rating) : null,
       });
@@ -82,7 +89,14 @@ export default function CallLogForm({ onChange }) {
         <h3 style={{ fontSize: 15, margin: "22px 0 0" }}>Customer and invoice (required)</h3>
         {field("name", "Customer name", { required: true, maxLength: 120 })}
         {field("phone", "Customer phone", { required: true, maxLength: 40, inputMode: "tel" })}
-        {field("invoice_no", "Invoice number", { required: true, maxLength: 60 })}
+        <label style={S.label} htmlFor="cl-invoice_no">Invoice number</label>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ fontWeight: 600 }}>INV /</span>
+          <input aria-label="Invoice year" style={{ ...S.input, width: 76, marginTop: 0 }} inputMode="numeric" maxLength={4} value={year} onChange={e => setYear(e.target.value.replace(/\D/g, ""))} />
+          <span style={{ fontWeight: 600 }}>/</span>
+          <input id="cl-invoice_no" style={{ ...S.input, flex: 1, marginTop: 0 }} inputMode="numeric" required maxLength={8} placeholder="6196" value={f.invoice_no} onChange={e => setF(v => ({ ...v, invoice_no: e.target.value.replace(/\D/g, "") }))} />
+        </div>
+        <p style={S.hint}>{f.invoice_no && year.length === 4 ? "Will be saved as " + invoiceNo(year, f.invoice_no) + "." : "Type only the last number from the invoice, for example 6196. The INV and the year are added for you."}</p>
         <label style={S.label} htmlFor="cl-product">Product</label>
         <input id="cl-product" list="cl-products" style={S.input} value={f.product} onChange={set("product")} required maxLength={160} />
         <datalist id="cl-products">{NAMES.map(n => <option key={n} value={n} />)}</datalist>
