@@ -6,6 +6,7 @@ import { useApp } from "../context/useApp.js";
 import { CONTACT } from "../config/contact.js";
 import { B } from "../data/theme.js";
 import { makeReference, whatsappReady, whatsappUrl, mailtoUrl } from "../utils/messaging.js";
+import MapEmbed, { MAP_LINK } from "../components/common/MapEmbed.jsx";
 import PageHero from "../components/common/PageHero.jsx";
 import { PhoneIcon, MailIcon, GlobeIcon } from "../components/icons/Icons.jsx";
 
@@ -63,6 +64,8 @@ export default function ContactPage() {
           <div style={detail}><MailIcon /><a href={"mailto:" + CONTACT.salesEmail} style={{ color: "inherit" }}>{CONTACT.salesEmail}</a></div>
           <div style={{ ...detail, marginTop: 6 }}><a href="/feedback" onClick={e => { e.preventDefault(); nav("feedback"); }} style={{ color: "inherit", fontWeight: 600 }}>Complaint or feedback? Tell us here</a></div>
           <div style={detail}><GlobeIcon /><span>{CONTACT.website}</span></div>
+          <div style={{ borderRadius: 10, overflow: "hidden", marginTop: 6 }}><MapEmbed height={240} /></div>
+          <a href={MAP_LINK} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 10, fontSize: 13.5, fontWeight: 600, color: B.coral }}>Get directions in Google Maps</a>
         </div>
 
         <div style={card}>
