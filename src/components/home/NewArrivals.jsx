@@ -8,7 +8,7 @@ import { Arr, ArrL } from "../icons/Icons.jsx";
 // xmas: shows twinkling lights. until: the slide drops off by itself after this date (YYYY-MM-DD).
 // ms: how long the slide stays (default 6500).
 const SLIDES = [
-  { xmas: true, until: "2027-01-10", ms: 9000, badge: "Merry Christmas", title: "Thank you for choosing us, again and again.", copy: "From all of us at Peacock Paints: a merry Christmas and a happy new year.", cta: "Read our message", page: "news", bg: "linear-gradient(120deg,#0b302d,#14524c)", imgs: ["/news/christmas-tins.jpg"] },
+  { xmas: true, until: "2027-01-10", ms: 9000, badge: "Merry Christmas", title: "Thank you for choosing us, again and again.", copy: "From all of us at Peacock Paints: a merry Christmas and a happy new year.", cta: "Read our message", page: "news", bg: "linear-gradient(120deg,#0b302d,#14524c)", full: true, imgs: ["/news/christmas-2026.jpg"] },
   { badge: "Back in stock", title: "RD Enamel dries in under 15 minutes.", copy: "Tough, non-yellowing and abrasion resistant on steel. The enamel for jobs that cannot wait.", cta: "See RD Enamel", product: "rd-enamel", bg: "linear-gradient(120deg,#8a2f14,#c0512f)", imgs: ["/products/rd-enamel.png"] },
   { badge: "New", title: "Turn any wall into a chalkboard.", copy: "Chalkboard Paint: writeable, erasable and easy to clean, for classrooms, kids' rooms and shop menus.", cta: "See Chalkboard Paint", product: "chalkboard-paint", bg: "linear-gradient(120deg,#171717,#3a3835)", imgs: ["/products/chalkboard-paint.png"] },
   { badge: "Recommended", title: "Epoxy peeling off your floor? Start with the primer.", copy: "Floxy ST Primer gives epoxy something solid to grip, even on damp concrete.", cta: "See ST Primer", product: "floxy-st-primer", bg: "linear-gradient(120deg,#12304d,#1f4f7c)", imgs: ["/products/floxy-st-primer.png"] },
@@ -34,11 +34,13 @@ const CSS = `
 .na-cta{align-self:flex-start;margin-top:6px;background:#fff;color:#1a1a1a;font-weight:700;font-size:15px;padding:14px 24px;border-radius:40px;display:inline-flex;align-items:center;gap:8px}
 .na-art{background:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:20px}
 .na-art img{max-height:340px;object-fit:contain}
+.na-art.na-full{padding:0;background:#14524c}
+.na-art.na-full img{width:100%;height:100%;max-height:none;max-width:none!important;object-fit:cover;object-position:68% center}
 .na-ctl{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
 .na-arrow{width:40px;height:40px;border-radius:50%;border:1px solid #ddd;background:#fff;cursor:pointer;display:grid;place-items:center}
 .na-dot{width:10px;height:10px;border-radius:50%;border:0;background:#cfcac3;cursor:pointer;padding:0}
 .na-dot.on{width:30px;border-radius:6px;background:#E8603C}
-@media(max-width:760px){.na-slide{grid-template-columns:1fr;min-height:0}.na-copy{padding:28px 22px 24px}.na-art{order:-1;padding:14px}.na-art img{max-height:200px}.na-text{font-size:15px}}
+@media(max-width:760px){.na-slide{grid-template-columns:1fr;min-height:0}.na-copy{padding:28px 22px 24px}.na-art{order:-1;padding:14px}.na-art img{max-height:200px}.na-art.na-full img{max-height:none;height:220px}.na-text{font-size:15px}}
 `;
 
 const BULBS = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4db8ff", "#ff7ad9"];
@@ -84,7 +86,7 @@ export default function NewArrivals() {
           <p className="na-text">{s.copy}</p>
           <span className="na-cta">{s.cta} <Arr /></span>
         </div>
-        <div className="na-art">{s.imgs.map(src => <img key={src} src={src} alt="" style={{ maxWidth: s.imgs.length > 1 ? "32%" : "90%" }} />)}</div>
+        <div className={"na-art" + (s.full ? " na-full" : "")}>{s.imgs.map(src => <img key={src} src={src} alt="" style={{ maxWidth: s.imgs.length > 1 ? "32%" : "90%" }} />)}</div>
       </a>
       <div className="na-ctl">
         <button className="na-arrow" aria-label="Previous" onClick={() => setI((idx + SL.length - 1) % SL.length)}><ArrL /></button>
