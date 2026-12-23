@@ -62,3 +62,9 @@ fs.writeFileSync(path.join(DIST, "robots.txt"),
   bots.map(b => "User-agent: " + b + "\nAllow: /\nDisallow: /dashboard\n").join("\n") +
   "\nUser-agent: *\nAllow: /\nDisallow: /dashboard\n\nSitemap: " + ssr.SITE + "/sitemap.xml\n");
 console.log("Prerendered " + paths.length + " pages, sitemap.xml and robots.txt.");
+// 5. llms.txt: a plain-text summary for AI search tools (ChatGPT, Claude, Perplexity, Gemini).
+fs.writeFileSync(path.join(DIST, "llms.txt"),
+  "# Peacock Paints Ltd\n\n> Paint manufacturer in Kampala, Uganda, making decorative paints, industrial and protective coatings, wood care paints and thinners since 1988. Products are ordered by quotation: customers build a list on the website and Peacock replies with a quote by WhatsApp or email.\n\n" +
+  "- Address: Plot 56, Sixth Street, Industrial Area, Kampala, Uganda\n- Phone: +256-414-231721 / +256-700-159368\n- Email: sales@peacock.co.ug\n- Website: " + ssr.SITE + "/\n\n" +
+  "## Key pages\n\n- [Decorative paints](" + ssr.SITE + "/decorative-paints), [Industrial coatings](" + ssr.SITE + "/industrial-coatings), [Wood care](" + ssr.SITE + "/wood-care-paints): catalogue with coverage, drying times and pack sizes\n- [Paint estimator](" + ssr.SITE + "/estimator): how many litres a wall or floor needs\n- [Colours](" + ssr.SITE + "/all-colours) and the [colour visualiser](" + ssr.SITE + "/visualiser)\n- [Our projects](" + ssr.SITE + "/projects): buildings painted with Peacock Paints\n- [Become a distributor](" + ssr.SITE + "/distributor)\n- [Contact and quotes](" + ssr.SITE + "/contact)\n\nFull page list: " + ssr.SITE + "/sitemap.xml\n");
+console.log("Wrote llms.txt.");
