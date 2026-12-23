@@ -12,6 +12,27 @@ export const TYPE_TONES = {
 
 export const PROJECTS = [
   {
+    id: "nation-media-group",
+    name: "Nation Media Group, Kampala",
+    location: "Kampala", type: "Commercial", year: "2026",
+    summary: "Peacock Paints repainted the Nation Media Group premises in Kampala, refreshing the Monitor Publications buildings in the group's signature blue and grey.",
+    body: [
+      "The work covered NMG's four-storey office block, the Monitor Publications building, the production halls and the boundary wall, all finished in NMG's signature blue and grey.",
+      "The result is a clean, uniform look across the whole site, protected against Kampala's sun and rain.",
+    ],
+    image: "/projects/nmg-cover.jpg", imageAlt: "The repainted four-storey Nation Media Group office block in blue and grey",
+    gallery: [
+      { src: "/projects/nmg-1.jpg", alt: "Monitor Publications building and boundary wall from the street" },
+      { src: "/projects/nmg-2.jpg", alt: "The Monitor Publications building with its blue trim and outside stairs" },
+      { src: "/projects/nmg-3.jpg", alt: "Front entrance of the Nation Media Group office block" },
+      { src: "/projects/nmg-4.jpg", alt: "Courtyard and repainted Monitor Publications building" },
+      { src: "/projects/nmg-5.jpg", alt: "The repainted boundary wall and gate" },
+      { src: "/projects/nmg-6.jpg", alt: "The four-storey office block with its glass stair tower" },
+      { src: "/projects/nmg-7.jpg", alt: "The office block and production hall roofs" },
+    ],
+    client: "Nation Media Group",
+  },
+  {
     id: "hill-preparatory-school",
     name: "Hill Preparatory School",
     location: "Naguru, Kampala", type: "Public & institutional", year: "2026",
