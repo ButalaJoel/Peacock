@@ -17,7 +17,8 @@ export const PROJECTS = [
     location: "Kampala", type: "Commercial", year: "2026",
     summary: "Peacock Paints repainted the Nation Media Group premises in Kampala, refreshing the Monitor Publications buildings in the group's signature blue and grey.",
     body: [
-      "The work covered NMG's four-storey office block, the Monitor Publications building, the production halls and the boundary wall, all finished in NMG's signature blue and grey.",
+      "Outside, NMG's four-storey office block, the Monitor Publications building, the production halls and the boundary wall were finished in WeatherShield Plus, in Silver Grey with Signal Blue for the trims, pillars and bands.",
+      "The roofs were refreshed with Floxy Tile Coating, the steel stair rails were coated in Super Gloss thinned with Sync Thinner, and inside, the walls were painted in Soft White Vinyl Silk Makula with Super Matt Emulsion on the ceilings.",
       "The result is a clean, uniform look across the whole site, protected against Kampala's sun and rain.",
     ],
     image: "/projects/nmg-cover.jpg", imageAlt: "The repainted four-storey Nation Media Group office block in blue and grey",
@@ -30,6 +31,7 @@ export const PROJECTS = [
       { src: "/projects/nmg-6.jpg", alt: "The four-storey office block with its glass stair tower" },
       { src: "/projects/nmg-7.jpg", alt: "The office block and production hall roofs" },
     ],
+    products: ["weathershield-plus", "vinyl-silk-makula", "floxy-tile-coating", "super-gloss", "super-matt-emulsion", "sync-thinner"],
     client: "Nation Media Group",
   },
   {
