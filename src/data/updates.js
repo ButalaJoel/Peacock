@@ -10,10 +10,9 @@ export const UPDATES = [
   {
     id: "new-year-2027", cat: "Company", date: "2026-12-30",
     title: "Happy New Year from all of us at Peacock Paints",
-    summary: "Here's to a colourful 2027. Thank you for choosing us, again and again.",
+    summary: "Here's to a colourful 2027. Wishing you and your loved ones a happy new year.",
     body: [
-      "To every customer who has chosen Peacock Paints, thank you. You came back project after project, season after season, and every time you did, you gave us a reason to keep doing our best. Choosing us again and again is the greatest compliment we could ask for, and we do not take it for granted.",
-      "From all of us at Peacock Paints, we wish you and your family a happy and prosperous new year.",
+      "Here's to a colourful 2027. Wishing you and your loved ones a happy, healthy and prosperous new year. Thank you for choosing Peacock Paints.",
     ],
     image: "/news/new-year-2027.jpg", imageAlt: "Peacock Vinyl Silk, WeatherShield Plus and Acrylic Paint buckets under New Year fireworks",
     tone: "#5C2D6D",
