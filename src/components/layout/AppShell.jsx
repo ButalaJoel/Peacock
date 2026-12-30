@@ -7,6 +7,7 @@ import CartDrawer from "./CartDrawer.jsx";
 import MobileMenu from "./MobileMenu.jsx";
 import Footer from "./Footer.jsx";
 import PageSwitch from "../../pages/PageSwitch.jsx";
+import NewYearIntro from "./NewYearIntro.jsx";
 
 export default function AppShell() {
   return (
@@ -20,6 +21,7 @@ export default function AppShell() {
       <PageSwitch />
       <Footer />
       <PaintAdvisor />
+      <NewYearIntro />
     </div>
   );
 }

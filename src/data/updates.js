@@ -8,14 +8,14 @@ export const UPDATE_CATEGORIES = ["Product news", "Colour tips", "Company", "New
 
 export const UPDATES = [
   {
-    id: "christmas-2026", cat: "Company", date: "2026-12-08",
-    title: "Season's greetings from all of us at Peacock Paints",
-    summary: "Thank you for choosing us, again and again.",
+    id: "new-year-2027", cat: "Company", date: "2026-12-30",
+    title: "Happy New Year from all of us at Peacock Paints",
+    summary: "Here's to a colourful 2027. Thank you for choosing us, again and again.",
     body: [
       "To every customer who has chosen Peacock Paints, thank you. You came back project after project, season after season, and every time you did, you gave us a reason to keep doing our best. Choosing us again and again is the greatest compliment we could ask for, and we do not take it for granted.",
-      "From all of us at Peacock Paints, we wish you and your family season's greetings and a happy new year.",
+      "From all of us at Peacock Paints, we wish you and your family a happy and prosperous new year.",
     ],
-    image: "/news/christmas-2026.jpg", imageAlt: "A Christmas tree surrounded by paint tins wrapped with red ribbons",
+    image: "/news/new-year-2027.jpg", imageAlt: "Peacock Vinyl Silk, WeatherShield Plus and Acrylic Paint buckets under New Year fireworks",
     tone: "#5C2D6D",
   },
   {
