@@ -5,10 +5,10 @@ import { Arr, ArrL } from "../icons/Icons.jsx";
 
 // Big homepage banner for what we want to push right now. Edit SLIDES to change it.
 // product = a product id (opens its page); page = a category page instead.
-// xmas: shows twinkling lights. until: the slide drops off by itself after this date (YYYY-MM-DD).
+// xmas: shows twinkling lights. ny: shows small fireworks. until: the slide drops off by itself after this date (YYYY-MM-DD).
 // ms: how long the slide stays (default 6500).
 const SLIDES = [
-  { xmas: true, until: "2027-01-10", ms: 9000, badge: "Season's Greetings", title: "Thank you for choosing us, again and again.", copy: "From all of us at Peacock Paints: season's greetings and a happy new year.", cta: "Read our message", page: "news", bg: "linear-gradient(120deg,#0b302d,#14524c)", full: true, imgs: ["/news/christmas-2026.jpg"] },
+  { ny: true, until: "2027-01-31", ms: 9000, badge: "Happy New Year", title: "Here's to a colourful 2027.", copy: "Thank you for choosing us, again and again. From all of us at Peacock Paints: a happy and prosperous new year.", cta: "Read our message", page: "news", bg: "linear-gradient(120deg,#071a2b,#0d3b36)", full: true, imgs: ["/news/new-year-2027.jpg"], pos: "50% 70%" },
   { badge: "Back in stock", title: "RD Enamel dries in under 15 minutes.", copy: "Tough, non-yellowing and abrasion resistant on steel. The enamel for jobs that cannot wait.", cta: "See RD Enamel", product: "rd-enamel", bg: "linear-gradient(120deg,#8a2f14,#c0512f)", imgs: ["/products/rd-enamel.png"] },
   { badge: "New", title: "Turn any wall into a chalkboard.", copy: "Chalkboard Paint: writeable, erasable and easy to clean, for classrooms, kids' rooms and shop menus.", cta: "See Chalkboard Paint", product: "chalkboard-paint", bg: "linear-gradient(120deg,#171717,#3a3835)", imgs: ["/products/chalkboard-paint.png"] },
   { badge: "Recommended", title: "Epoxy peeling off your floor? Start with the primer.", copy: "Floxy ST Primer gives epoxy something solid to grip, even on damp concrete.", cta: "See ST Primer", product: "floxy-st-primer", bg: "linear-gradient(120deg,#12304d,#1f4f7c)", imgs: ["/products/floxy-st-primer.png"] },
@@ -28,6 +28,12 @@ const CSS = `
 .na-bulb{position:absolute;width:12px;height:18px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:translate(-50%,0);box-shadow:0 0 14px 5px currentColor;animation:na-twinkle 1.8s ease-in-out infinite}
 @keyframes na-twinkle{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.na-bulb{animation:none}}
+.na-ny .na-copy{padding-top:92px}
+.na-fw{position:absolute;left:0;right:0;top:0;height:90px;pointer-events:none;z-index:2}
+.na-burst{position:absolute;width:0;height:0}
+.na-burst i{position:absolute;left:0;top:0;width:2px;height:22px;margin-left:-1px;border-radius:2px;background:linear-gradient(to top,transparent,currentColor);transform-origin:50% 0;opacity:0;animation:na-pop 2.4s ease-out infinite}
+@keyframes na-pop{0%{opacity:0;transform:rotate(var(--r)) translateY(0) scaleY(.2)}12%{opacity:1}55%{opacity:.9;transform:rotate(var(--r)) translateY(14px) scaleY(1)}100%{opacity:0;transform:rotate(var(--r)) translateY(20px) scaleY(.6)}}
+@media(prefers-reduced-motion:reduce){.na-burst i{animation:none;opacity:.8;transform:rotate(var(--r)) translateY(12px)}}
 .na-badge{align-self:flex-start;background:#E8B830;color:#1a1a1a;font-weight:800;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;padding:7px 14px;border-radius:30px}
 .na-title{font-size:clamp(28px,4vw,46px);line-height:1.1;margin:0;font-weight:800}
 .na-text{font-size:17px;line-height:1.6;opacity:.92;margin:0;max-width:520px}
@@ -42,6 +48,19 @@ const CSS = `
 .na-dot.on{width:30px;border-radius:6px;background:#E8603C}
 @media(max-width:760px){.na-slide{grid-template-columns:1fr;min-height:0}.na-copy{padding:28px 22px 24px}.na-art{order:-1;padding:14px}.na-art img{max-height:200px}.na-art.na-full img{max-height:none;height:220px}.na-text{font-size:15px}}
 `;
+
+const FW = [["12%", 38, "#F2C66D", 0], ["30%", 20, "#ff5a6e", .8], ["52%", 44, "#3ddcd2", 1.5], ["74%", 24, "#b48cff", .4], ["90%", 46, "#F2C66D", 1.2]];
+function Fireworks() {
+  return (
+    <div className="na-fw" aria-hidden="true">
+      {FW.map(([x, y, c, d]) => (
+        <span key={x} className="na-burst" style={{ left: x, top: y, color: c }}>
+          {Array.from({ length: 12 }, (_, k) => <i key={k} style={{ "--r": k * 30 + "deg", animationDelay: d + "s" }} />)}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 const BULBS = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4db8ff", "#ff7ad9"];
 function Lights() {
@@ -78,15 +97,16 @@ export default function NewArrivals() {
   return (
     <section className="na" aria-label="New and recommended at Peacock" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <style>{CSS}</style>
-      <a key={idx} className={"na-slide" + (s.xmas ? " na-xm" : "")} href={href} onClick={go} style={{ background: s.bg }}>
+      <a key={idx} className={"na-slide" + (s.xmas ? " na-xm" : "") + (s.ny ? " na-ny" : "")} href={href} onClick={go} style={{ background: s.bg }}>
         <div className="na-copy">
           {s.xmas && <Lights />}
+          {s.ny && <Fireworks />}
           <span className="na-badge" style={s.xmas ? { background: "#e0203d", color: "#fff" } : undefined}>{s.badge}</span>
           <h2 className="na-title">{s.title}</h2>
           <p className="na-text">{s.copy}</p>
           <span className="na-cta">{s.cta} <Arr /></span>
         </div>
-        <div className={"na-art" + (s.full ? " na-full" : "")}>{s.imgs.map(src => <img key={src} src={src} alt="" style={{ maxWidth: s.imgs.length > 1 ? "32%" : "90%" }} />)}</div>
+        <div className={"na-art" + (s.full ? " na-full" : "")}>{s.imgs.map(src => <img key={src} src={src} alt="" style={{ maxWidth: s.imgs.length > 1 ? "32%" : "90%", objectPosition: s.pos }} />)}</div>
       </a>
       <div className="na-ctl">
         <button className="na-arrow" aria-label="Previous" onClick={() => setI((idx + SL.length - 1) % SL.length)}><ArrL /></button>
