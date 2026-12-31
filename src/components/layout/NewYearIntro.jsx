@@ -125,7 +125,7 @@ export default function NewYearIntro() {
         <img src="/logo.png" alt="Peacock Paints" />
         <div className="ny-kicker">From all of us at Peacock Paints</div>
         <h2 className="ny-title">Happy New Year <span>2027</span></h2>
-        <p className="ny-text">Thank you for choosing us, again and again. We wish you and your family a happy and prosperous new year.</p>
+        <p className="ny-text">Wishing you and your loved ones a happy, healthy and prosperous new year. Thank you for choosing Peacock Paints.</p>
         <button className="ny-btn" onClick={close}>Enter the site</button>
       </div>
     </div>
